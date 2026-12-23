@@ -211,20 +211,17 @@ async function initTubesBackground() {
 function scheduleTubesBackground() {
   const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!isIOS) {
-    initTubesBackground();
-    return;
-  }
-
-  // Let Safari paint the page first; starting WebGL competes with first render on iOS.
-  const startWhenVisible = () => {
-    if (document.hidden) {
-      document.addEventListener('visibilitychange', startWhenVisible, { once: true });
-      return;
-    }
-    window.setTimeout(initTubesBackground, 500);
+  const isMobile = matchMedia('(max-width: 820px)').matches || isIOS;
+  // The tubes are decorative and are stopped as soon as the birthday journey starts.
+  // Keep mobile's first screen light; load the desktop effect only after its first paint.
+  if (isMobile || navigator.connection?.saveData) return;
+  const startWhenIdle = () => {
+    const run = () => { if (!document.hidden) initTubesBackground(); };
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 7000 });
+    else window.setTimeout(run, 1800);
   };
-  requestAnimationFrame(() => requestAnimationFrame(startWhenVisible));
+  if (document.readyState === 'complete') startWhenIdle();
+  else window.addEventListener('load', startWhenIdle, { once: true });
 }
 scheduleTubesBackground();
 document.addEventListener("dblclick", async (event) => {

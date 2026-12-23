@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1086" height="1448" viewBox="0 0 1086 1448">
+  <defs>
+    <mask id="cord-free">
+      <rect width="1086" height="1448" fill="#fff"/>
+      <path d="M169 354 C164 383 171 421 166 462" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+      <path d="M151 557 C137 574 128 586 141 600 C156 615 151 627 136 641 C119 657 122 673 139 686 C156 699 151 711 135 725 C118 741 121 757 139 771 C155 785 150 798 134 812 C118 828 122 844 140 857 C158 871 152 884 135 899 C119 915 122 932 140 944 C158 957 151 971 134 985 C119 1001 122 1017 140 1030 C156 1044 150 1060 134 1074 C124 1082 128 1092 143 1103" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect width="1086" height="1448" fill="#fff" mask="url(#cord-free)"/>
+</svg>

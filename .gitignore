@@ -1,0 +1,15 @@
+# Keep review-only, unused source assets, and design explorations out of the public site.
+assets/_qa-*.png
+assets/Mariooomma_Chocolate_Cake_3Candles.glb
+assets/boy-head.png
+assets/girl-head.png
+assets/couple-arrival.png
+assets/couple-clean.png
+assets/mariam-sitting.png
+assets/mariam-standing.png
+counter-styles.html
+orbit-styles.html
+planet-orbit-styles.html
+tilted-orbit-styles.html
+envelope-design-options.html
+envelope-redesign-context.txt

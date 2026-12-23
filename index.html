@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101719"><meta name="birthday-sheet-endpoint" content=""><title>🥳🥳🥳🥳</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Noto+Serif+Arabic:wght@400;500;600&family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/styles.css?v=envelope-22"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js"}}</script><script src="js/lily-bouquet.js?v=25" defer></script><script src="js/last-page.js?v=8" defer></script><script src="js/app.js?v=envelope-scroll-6" defer></script></head>
+<body class="premiere-body"><div class="ambient"><div class="grain"></div><div class="glow"></div><canvas id="tubeBackground" aria-hidden="true"></canvas><div id="stars"></div></div>
+<header class="topbar"><a class="brand" href="#home"><b>م</b><span>ليلة مريومه<small>منّي ليكي</small></span></a><div class="top-tools"><span>ليلتك · ٠٢ يناير</span><button id="musicBtn" class="sound">♪ <small>الصوت</small></button></div></header>
+<main>
+<section class="hero premiere-room" id="home">
+  <div class="premiere-frame">
+    <header class="premiere-topline">
+      <span class="premiere-wordmark"><b>MM</b> MARYAM’S NIGHT</span>
+      <span class="premiere-edition">A PRIVATE PREMIERE <i>·</i> JAN 02, 2027</span>
+    </header>
+    <div class="premiere-ticket" id="premiereTicket" aria-label="بطاقة العرض الخاص">
+      <div class="ticket-border"></div>
+      <div class="ticket-holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ticket-top"><span>ADMIT ONE</span><span>NO. 1</span></div>
+      <div class="ticket-date"><strong>02</strong><span>JAN<br>2027</span></div>
+      <div class="ticket-name"><span class="ticket-name-main">Mariiooomma<svg class="ticket-crown" viewBox="0 0 180 120" aria-hidden="true" focusable="false"><defs><linearGradient id="crownGold" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fff0ad"/><stop offset=".28" stop-color="#e9bd53"/><stop offset=".56" stop-color="#9e651d"/><stop offset=".78" stop-color="#f7d979"/><stop offset="1" stop-color="#b47b28"/></linearGradient></defs><path d="M17 36 48 61 63 22 89 57 112 13 127 58 163 32 150 91Q90 109 30 91Z" fill="url(#crownGold)" stroke="#ffe6a0" stroke-width="3" stroke-linejoin="round"/><path d="M30 78Q90 94 150 78L145 96Q90 112 35 96Z" fill="url(#crownGold)" stroke="#8e5d20" stroke-width="2"/><path d="M39 72 61 82 90 69 119 82 141 71M49 54 72 67 90 43 108 67 131 51" fill="none" stroke="#fff0b8" stroke-width="2"/><path d="M90 24 95 48 90 62 85 48Z" fill="#fff7d8" stroke="#bd8730" stroke-width="2"/><circle cx="48" cy="59" r="5" fill="#fff1b8"/><circle cx="132" cy="57" r="5" fill="#fff1b8"/><circle cx="65" cy="29" r="4" fill="#fff8df"/><circle cx="113" cy="20" r="5" fill="#fff8df"/><circle cx="90" cy="82" r="6" fill="#fff2c6" stroke="#b47b28" stroke-width="2"/><path d="m55 84 6 6m58-6-6 6M17 36l8 12m138-16-8 13" stroke="#fff1b8" stroke-width="2"/></svg></span><br><em>IN HER<br>OWN LIGHT</em></div>
+      <div class="ticket-bottom"><span>ONE NIGHT ONLY</span><span>BATRA · 00:00</span></div>
+      <div class="ticket-stamp">✦</div>
+    </div>
+    <div class="premiere-copy">
+      <p class="premiere-eyebrow"><span></span> العرض الخاص رقم ٠٠١</p>
+      <h1 class="premiere-title">باقي على عيد ميلاد<br><em>الملكة</em></h1>
+      <p class="premiere-intro" id="heroIntro">Expect the unexpected 😉</p>
+      <div class="premiere-count-block">
+        <div class="premiere-count-heading"><span>2027</span><i>12 am</i></div>
+        <div class="countdown premiere-countdown" aria-label="الوقت المتبقي لعيد الميلاد">
+          <div class="count-cell"><b id="dd">00</b><small>يوم</small></div><i aria-hidden="true"></i>
+          <div class="count-cell"><b id="hh">00</b><small>ساعة</small></div><i aria-hidden="true"></i>
+          <div class="count-cell"><b id="mm">00</b><small>دقيقة</small></div><i aria-hidden="true"></i>
+          <div class="count-cell"><b id="ss">00</b><small>ثانية</small></div>
+        </div>
+      </div>
+      <div class="hourglass-wrap" id="hourglass" role="img" aria-label="الساعة الرملية حتى عيد الميلاد">
+        <svg class="hourglass-svg" viewBox="0 0 100 120" aria-hidden="true">
+          <path class="hourglass-top-sand" id="hourglassTopSand" d="M28 16H72L52 57H48Z"/>
+          <path class="hourglass-bottom-sand" id="hourglassBottomSand" d="M28 104H72L52 104H48Z"/>
+          <path class="hourglass-glass" d="M28 16H72L53 55Q50 60 47 55L28 16ZM47 65Q50 60 53 65L72 104H28L47 65Z"/>
+          <path class="hourglass-stream" id="hourglassStream" d="M50 59V72"/>
+          <path class="hourglass-frame" d="M22 11H78M22 109H78"/>
+          <circle class="hourglass-glint" cx="34" cy="24" r="1.2"/>
+        </svg>
+      </div>
+      <button class="button premiere-button" id="startBtn">GO</button>
+      <div class="premiere-response" id="startResponse" hidden>
+        <img loading="lazy" decoding="async" class="response-meme" data-src="assets/confused-character.png" alt="رسمة شخص مستغرب">
+        <div class="premiere-response-copy"><span>بجد والله؟</span><small>أكيد مش بالسهولة دي يعني</small></div>
+        <div class="lamp-toggle-widget">
+          <div class="lamp-copy"><b>اطفي النور</b><span>ونامي يا مريومه</span><small id="lampHint">اسحبي الحبل أو المسّي اللمبة</small></div>
+          <button class="pull-lamp" id="lampToggle" type="button" role="switch" aria-checked="true" aria-label="إطفاء النور">
+            <span class="lamp-light" aria-hidden="true"></span><span class="lamp-shade" aria-hidden="true"></span><span class="lamp-bulb" aria-hidden="true"></span><span class="lamp-cord" aria-hidden="true"></span><span class="lamp-bead" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <p class="premiere-footnote" id="countHint">تذكرة الليلة محفوظة ليكي… فاضل شوية</p>
+    </div>
+    <footer class="premiere-footer"><span>Made for Mariiommmty With love 🫶🏻</span><span>01 / 02　—　THE NIGHT IS YOURS</span></footer>
+  </div>
+</section>
+<div class="experience" id="experience"><div class="birthday-flow" id="birthdayFlow">
+<section class="birthday-screen birthday-welcome is-active" id="birthdayWelcome" aria-labelledby="birthdayWelcomeTitle">
+  <canvas class="fireworks-canvas" id="fireworksCanvas" aria-hidden="true"></canvas>
+  <div class="welcome-haze" aria-hidden="true"></div>
+  <div class="welcome-sky-details" aria-hidden="true">
+    <i class="sky-star" style="--x:7%;--y:15%;--size:2px;--delay:-1.8s"></i><i class="sky-star" style="--x:18%;--y:34%;--size:1.5px;--delay:-3.1s"></i>
+    <i class="sky-star" style="--x:28%;--y:11%;--size:2px;--delay:-.7s"></i><i class="sky-star" style="--x:41%;--y:24%;--size:1px;--delay:-2.5s"></i>
+    <i class="sky-star" style="--x:56%;--y:9%;--size:1.5px;--delay:-1.2s"></i><i class="sky-star" style="--x:68%;--y:28%;--size:2px;--delay:-3.7s"></i>
+    <i class="sky-star" style="--x:83%;--y:13%;--size:1px;--delay:-2.1s"></i><i class="sky-star" style="--x:94%;--y:38%;--size:2px;--delay:-.4s"></i>
+    <i class="sky-star" style="--x:9%;--y:56%;--size:1px;--delay:-2.9s"></i><i class="sky-star" style="--x:23%;--y:73%;--size:1.5px;--delay:-1.4s"></i>
+    <i class="sky-star" style="--x:38%;--y:61%;--size:2px;--delay:-3.4s"></i><i class="sky-star" style="--x:53%;--y:82%;--size:1px;--delay:-.9s"></i>
+    <i class="sky-star" style="--x:72%;--y:70%;--size:1.5px;--delay:-2.3s"></i><i class="sky-star" style="--x:89%;--y:88%;--size:2px;--delay:-1.6s"></i>
+    <i class="sky-heart" style="--x:13%;--y:43%;--delay:-2s">♡</i><i class="sky-heart" style="--x:32%;--y:48%;--delay:-5s">♡</i>
+    <i class="sky-heart" style="--x:48%;--y:15%;--delay:-3.4s">♡</i><i class="sky-heart" style="--x:64%;--y:54%;--delay:-1s">♡</i>
+    <i class="sky-heart" style="--x:78%;--y:42%;--delay:-4.1s">♡</i><i class="sky-heart" style="--x:92%;--y:63%;--delay:-2.7s">♡</i>
+  </div>
+  <section class="welcome-hero" id="welcomeHero">
+    <div class="welcome-hero-copy">
+      
+      <h2 id="birthdayWelcomeTitle">كل سنة وإنت طيبة<br><em>يا مريومه</em></h2>
+      
+      <span class="scroll-cue">كمّلي لتحت، في رسالة مستنياكي <b>↓</b></span>
+    </div>
+    <div class="welcome-sitting portrait-burst-target marioma-sitting-scene" role="img" aria-label="مريومه قاعدة في مشهد عيد ميلادها، مع Happy Birthday وقلوب وهدية ودبدوب">
+  <img loading="lazy" decoding="async" class="scene-layer scene-balloon" data-src="assets/marioma-scene/layers/balloon.png" alt="" style="left:68.98%;top:.479%;width:29.849%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-gift" data-src="assets/marioma-scene/layers/gift.png" alt="" style="left:.502%;top:65.575%;width:27.592%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-teddy" data-src="assets/marioma-scene/layers/teddy.png" alt="" style="left:80.1%;top:57.268%;width:19.482%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-girl" data-src="assets/marioma-scene/layers/girl.png" alt="" style="left:27.843%;top:.559%;width:52.258%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-lettering" data-src="assets/marioma-scene/layers/lettering.png" alt="" style="left:.669%;top:14.457%;width:62.709%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-heart" data-src="assets/marioma-scene/layers/heart1.png" alt="" style="left:75%;top:71%;width:5.435%;--heart-delay:0s">
+  <img loading="lazy" decoding="async" class="scene-layer scene-heart" data-src="assets/marioma-scene/layers/heart2.png" alt="" style="left:92%;top:69%;width:6.104%;--heart-delay:.8s">
+  <img loading="lazy" decoding="async" class="scene-layer scene-heart" data-src="assets/marioma-scene/layers/heart3.png" alt="" style="left:78%;top:76%;width:7.943%;--heart-delay:1.6s">
+  <img loading="lazy" decoding="async" class="scene-layer scene-heart" data-src="assets/marioma-scene/layers/heart4.png" alt="" style="left:94%;top:74%;width:5.435%;--heart-delay:2.4s">
+  <img loading="lazy" decoding="async" class="scene-layer scene-heart" data-src="assets/marioma-scene/layers/heart5.png" alt="" style="left:82%;top:79%;width:5.268%;--heart-delay:3.2s">
+  <img loading="lazy" decoding="async" class="scene-star star-big" data-src="assets/marioma-scene/stars/star-big.png" alt="" style="left:2%;top:12%;width:7.5%">
+  <img loading="lazy" decoding="async" class="scene-star star-rose" data-src="assets/marioma-scene/stars/star-rose.png" alt="" style="left:21%;top:10.5%;width:5%">
+  <img loading="lazy" decoding="async" class="scene-star star-cream" data-src="assets/marioma-scene/stars/star-cream.png" alt="" style="left:27.5%;top:16.5%;width:4%">
+  <img loading="lazy" decoding="async" class="scene-star star-rose" data-src="assets/marioma-scene/stars/star-rose.png" alt="" style="left:1.2%;top:33%;width:6%">
+  <img loading="lazy" decoding="async" class="scene-star star-cream" data-src="assets/marioma-scene/stars/star-cream.png" alt="" style="left:22.5%;top:43%;width:4.5%">
+  <img loading="lazy" decoding="async" class="scene-star star-big" data-src="assets/marioma-scene/stars/star-big.png" alt="" style="left:14.5%;top:50%;width:8%">
+  <img loading="lazy" decoding="async" class="scene-star star-rose" data-src="assets/marioma-scene/stars/star-rose.png" alt="" style="left:4%;top:52.5%;width:5.5%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-tiny-heart" data-src="assets/marioma-scene/layers/heart5.png" alt="" style="left:87%;top:78%;width:4.4%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-tiny-heart" data-src="assets/marioma-scene/layers/heart3.png" alt="" style="left:89.5%;top:79.5%;width:3.6%">
+  <img loading="lazy" decoding="async" class="scene-layer scene-tiny-heart" data-src="assets/marioma-scene/layers/heart1.png" alt="" style="left:84.5%;top:80%;width:3.2%">
+</div>
+  </section>
+  <section class="letter-scroll-stage" id="letterScrollStage" aria-label="الرسالة">
+    <div class="envelope-screen" id="envelopeScreen">
+      <div class="birthday-envelope" id="birthdayEnvelope" aria-label="ظرف رسالة مريومه">
+        <div class="envelope-body" aria-hidden="true"></div>
+        <div class="birthday-paper" id="birthdayLetterCard" aria-hidden="true">
+          <div class="letter-copy" id="letterCopy" aria-live="off">
+            <h2 class="letter-greeting" id="letterGreeting"></h2>
+            <p class="letter-praise" id="letterPraise"></p>
+            <p class="letter-queen-line" id="letterQueenLine"></p>
+            <div class="letter-divider" aria-hidden="true">♡</div>
+            <p class="letter-paragraph" id="letterParagraph1"></p>
+            <p class="letter-paragraph" id="letterParagraph2"></p>
+            <p class="letter-paragraph" id="letterParagraph3"><span id="letterParagraph3Text"></span> <span class="letter-party" id="letterParty"></span></p>
+            <p class="letter-signoff" id="letterSignoff"></p>
+            <figure class="letter-meme-wrap">
+              <img src="assets/letter/adel-imam-birthday.png" alt="ميم عيد الميلاد لمريومه" loading="lazy" decoding="async">
+            </figure>
+          </div>
+        </div>
+        <div class="letter-frame-hearts" aria-hidden="true">
+          <i style="--heart-delay:-1s">♡</i><i style="--heart-delay:-3.1s">♡</i>
+          <i style="--heart-delay:-5.2s">♡</i><i style="--heart-delay:-7.3s">♡</i>
+          <i style="--heart-delay:-9.4s">♡</i><i style="--heart-delay:-11.5s">♡</i>
+        </div>
+        <svg class="envelope-wings" viewBox="0 0 520 1040" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="creamWing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5A141E"/><stop offset=".52" stop-color="#3A0B12"/><stop offset="1" stop-color="#1F0509"/></linearGradient>
+            <linearGradient id="creamWingRight" x1="1" y1="0" x2="0" y2="1"><stop stop-color="#651923"/><stop offset=".56" stop-color="#3A0B12"/><stop offset="1" stop-color="#1F0509"/></linearGradient>
+            <linearGradient id="foldShadow" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#1F0509" stop-opacity=".1"/><stop offset=".48" stop-color="#e6bc78" stop-opacity=".24"/><stop offset=".52" stop-color="#f5d99b" stop-opacity=".7"/><stop offset="1" stop-color="#1F0509" stop-opacity=".18"/></linearGradient>
+            <pattern id="paperEmboss" width="44" height="52" patternUnits="userSpaceOnUse"><path d="M22 5c-4 5-10 10-10 16 0 7 5 11 10 14 5-3 10-7 10-14 0-6-6-11-10-16Zm0 28v14M12 21c-5-4-8-3-10 1 3 4 6 5 10 4m20-5c5-4 8-3 10 1-3 4-6 5-10 4" fill="none" stroke="#d9b779" stroke-width="1" opacity=".12"/></pattern>
+            <filter id="softEngrave" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="blur"/><feOffset dx="1" dy="1.3" result="shadow"/><feComposite in="shadow" in2="SourceAlpha" operator="out" result="cut"/><feColorMatrix in="cut" type="matrix" values="0 0 0 0 .12 0 0 0 0 .015 0 0 0 0 .025 0 0 0 .58 0" result="dark"/><feMerge><feMergeNode in="dark"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <g class="env-flap env-flap-left"><path d="M7 7H260V1033H7Z" fill="url(#creamWing)"/><path d="M7 7H260V1033H7Z" fill="url(#paperEmboss)" opacity=".52"/><path d="M9 10V1030" fill="none" stroke="#fff8e7" stroke-opacity=".85" stroke-width="3"/><path d="M258 8V1032" fill="none" stroke="url(#foldShadow)" stroke-width="7"/><g class="env-side-engraving" filter="url(#softEngrave)"><path class="ornament-base" d="M239 520C198 493 211 452 174 423c-38-29-31-68-65-94-33-26-50-51-45-91 4-31-18-52-22-88M239 520C198 548 211 590 174 618c-38 29-31 68-65 94-33 26-50 51-45 91 4 31-18 52-22 88M202 488c-26-25-50-29-74-20m48 83c-28 4-48 18-65 40m45 92c-26 25-50 29-74 20m48-83c-28-4-48-18-65-40"/><path class="ornament-trace" d="M239 520C198 493 211 452 174 423c-38-29-31-68-65-94-33-26-50-51-45-91 4-31-18-52-22-88M239 520C198 548 211 590 174 618c-38 29-31 68-65 94-33 26-50 51-45 91 4 31-18 52-22 88M202 488c-26-25-50-29-74-20m48 83c-28 4-48 18-65 40m45 92c-26 25-50 29-74 20m48-83c-28-4-48-18-65-40"/><path class="ornament-leaves" d="M184 475c-21-25-42-18-45 0 17 12 34 12 45 0Zm-27 56c-27-12-42 2-37 19 21 4 34-3 37-19Zm-44-95c-25-19-42-8-40 10 19 9 34 5 40-10Zm-28-85c-27-13-42 1-37 18 21 5 34-1 37-18Zm-2-84c-28-10-41 5-34 22 21 2 33-6 34-22Zm2 338c-21 25-42 18-45 0 17-12 34-12 45 0Zm-27-56c-27 12-42-2-37-19 21-4 34 3 37 19Zm-44 95c-25 19-42 8-40-10 19-9 34-5 40 10Zm-28 85c-27 13-42-1-37-18 21-5 34 1 37 18Zm-2 84c-28 10-41-5-34-22 21-2 33 6 34 22Z"/></g></g>
+          <g class="env-flap env-flap-right"><path d="M260 7H513V1033H260Z" fill="url(#creamWingRight)"/><path d="M260 7H513V1033H260Z" fill="url(#paperEmboss)" opacity=".24"/><path d="M511 10V1030" fill="none" stroke="#fff8e7" stroke-opacity=".75" stroke-width="3"/><path d="M262 8V1032" fill="none" stroke="url(#foldShadow)" stroke-width="7"/><g class="env-side-engraving env-ornament-right" transform="translate(520 0) scale(-1 1)" filter="url(#softEngrave)"><path class="ornament-base" d="M239 520C198 493 211 452 174 423c-38-29-31-68-65-94-33-26-50-51-45-91 4-31-18-52-22-88M239 520C198 548 211 590 174 618c-38 29-31 68-65 94-33 26-50 51-45 91 4 31-18 52-22 88M202 488c-26-25-50-29-74-20m48 83c-28 4-48 18-65 40m45 92c-26 25-50 29-74 20m48-83c-28-4-48-18-65-40"/><path class="ornament-trace" d="M239 520C198 493 211 452 174 423c-38-29-31-68-65-94-33-26-50-51-45-91 4-31-18-52-22-88M239 520C198 548 211 590 174 618c-38 29-31 68-65 94-33 26-50 51-45 91 4 31-18 52-22 88M202 488c-26-25-50-29-74-20m48 83c-28 4-48 18-65 40m45 92c-26 25-50 29-74 20m48-83c-28-4-48-18-65-40"/><path class="ornament-leaves" d="M184 475c-21-25-42-18-45 0 17 12 34 12 45 0Zm-27 56c-27-12-42 2-37 19 21 4 34-3 37-19Zm-44-95c-25-19-42-8-40 10 19 9 34 5 40-10Zm-28-85c-27-13-42 1-37 18 21 5 34-1 37-18Zm-2-84c-28-10-41 5-34 22 21 2 33-6 34-22Zm2 338c-21 25-42 18-45 0 17-12 34-12 45 0Zm-27-56c-27 12-42-2-37-19 21-4 34 3 37 19Zm-44 95c-25 19-42 8-40-10 19-9 34-5 40 10Zm-28 85c-27 13-42-1-37-18 21-5 34 1 37 18Zm-2 84c-28 10-41-5-34-22 21-2 33 6 34 22Z"/></g></g>
+          <rect x="7" y="7" width="506" height="1026" rx="16" fill="none" stroke="#b5884e" stroke-opacity=".58" stroke-width="2"/>
+        </svg>
+        <span class="envelope-light" aria-hidden="true"></span>
+        <button class="envelope-seal-control" id="letterRibbon" type="button" aria-label="اضغطي ختم الشمع لفتح الرسالة"><svg class="seal-progress" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg><svg class="seal-rose" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 12c-8 0-12 6-11 12-7 2-9 9-4 14-3 7 2 13 9 13 3 7 11 7 14 1 8 1 13-5 10-12 6-5 4-13-3-16 0-7-7-12-14-8Zm0 8c-3 4-8 5-8 10 0 4 4 6 8 8 4-2 8-4 8-8 0-5-5-6-8-10Zm0 18v16m0-7-9 8m9-8 9 8"/><path d="M22 52c-8 3-10 8-9 13 7 0 12-3 14-9m15-5c8 3 10 8 9 13-7 0-12-3-14-9"/></svg></button>
+      </div>
+      <div class="opened-note" id="letterReveal" hidden><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>
+      <button class="button gold birthday-next" id="toFlight" type="button" disabled hidden>يلا عشان تطفي الشمع</button>
+    </div>
+  </section>
+  <span class="fireworks-caption" aria-hidden="true">TONIGHT, THE SKY IS YOURS</span>
+</section>
+<section class="birthday-screen flight-screen" id="flightScreen" aria-label="مشهد الطيران">
+  <div class="slingshot-scene" id="slingshotScene">
+    <div class="scene-stars" aria-hidden="true"></div>
+    <svg class="spring-layer" id="springLayer" aria-hidden="true"><path id="springCoil"></path></svg>
+    <div class="couple-group" id="coupleGroup">
+      <div class="paper-person waiting-character" id="waitingCharacter" aria-label="مستنيكي فوق">
+  <video class="boy-gesture-video" muted loop playsinline preload="none" aria-hidden="true"><source data-src="assets/boy-gesture.webm" type="video/webm"></video>
+  <small>مستنيكي فوق</small>
+</div>
+      <div class="traveler-character" id="travelerCharacter" tabindex="0" role="button" aria-label="اسحبي مريومه للخلف ثم اتركيها تطير" aria-describedby="flightInstructions">
+        <img loading="lazy" decoding="async" class="traveler-layer traveler-balloon" id="travelerBalloon" data-src="assets/mariam-balloon.png" alt="" aria-hidden="true" draggable="false">
+        <img loading="lazy" decoding="async" class="traveler-layer traveler-string" id="travelerString" data-src="assets/mariam-string.png" alt="" aria-hidden="true" draggable="false">
+        <svg class="traveler-cord-bridge" id="travelerCordBridge" viewBox="0 0 1024 1520" aria-hidden="true" focusable="false"><path d="M512 416 C512 426 512 436 512 448 M513 658 C512 666 515 674 513 682"/></svg>
+        <img loading="lazy" decoding="async" class="traveler-layer traveler-photo" id="travelerBody" data-src="assets/mariam-girl.png" alt="مريومه واقفة ومعاها بالونة قلب وردية" draggable="false">
+      </div>
+    </div>
+    <p class="flight-instructions" id="flightInstructions">اسحبي لتحت شمال وسيبي</p>
+    
+    
+<div class="arrival-picture" id="arrivalPicture" aria-hidden="true">
+  <img loading="lazy" decoding="async" id="arrivalBasePhoto" data-src="assets/couple-clean-empty.png" alt="مريومه وأنا واقفين مع بعض في عيد ميلادها">
+  <div class="arrival-balloon-layer" id="arrivalBalloonLayer" aria-hidden="true">
+    <img loading="lazy" decoding="async" class="arrival-balloon-photo" id="arrivalBalloonPhoto" data-src="assets/couple-balloon.png" alt="">
+    <svg class="arrival-balloon-cord" viewBox="0 0 1086 1448" aria-hidden="true" focusable="false">
+      <path class="cord-shadow" d="M168 461 C163 472 159 482 162 490 C166 499 168 505 160 513 C151 522 146 530 145 538 C144 547 140 555 137 568"/>
+      <path class="cord-highlight" d="M168 461 C163 472 159 482 162 490 C166 499 168 505 160 513 C151 522 146 530 145 538 C144 547 140 555 137 568"/>
+    </svg>
+  </div>
+  <div class="arrival-sparkles" aria-hidden="true"><i>✦</i><i>♡</i><i>✧</i><i>♡</i><i>✦</i></div>
+</div>
+    <div class="cake-dock" id="cakeDock" aria-hidden="true">
+      <p class="cake-arrival" id="cakeArrival">وصلنا للتورتة</p>
+    </div>
+  </div>
+</section>
+<section class="birthday-screen claw-screen" id="clawScreen" aria-labelledby="clawTitle" aria-hidden="true">
+  <header class="claw-heading">
+    <h2 id="clawTitle">اختاري <em>البالون دور</em></h2>
+  </header>
+  <div class="claw-machine" id="clawMachine">
+    <div class="claw-marquee"><span>BALLON D’OR</span><div class="claw-bulbs" id="clawBulbs" aria-hidden="true"></div></div>
+    <div class="claw-cabinet">
+      <div class="claw-window" id="clawWindow" aria-label="ماكينة كرات Ballon d’Or، اسحبي لتحريك المخلب">
+        <div class="claw-track" aria-hidden="true"><i class="rail-cap left"></i><i class="rail-cap right"></i></div>
+        <div class="claw-hook claw-carriage" id="clawHook" aria-hidden="true">
+          <div class="claw-tremor-box" id="clawTremorBox">
+            <div class="claw-part-1" id="clawPart1"><i class="carriage-block"></i><i class="claw-wire" id="clawWire"></i></div>
+            <div class="claw-part-2" id="clawPart2"><i class="heart-hub">♥</i><i class="center-prong"></i></div>
+            <div class="claw-part-3" id="clawPart3">
+              <span class="claw-prong left"><svg viewBox="0 0 32 54" aria-hidden="true"><defs><linearGradient id="clawProngSilverL" x1="0" y1="0" x2="32" y2="54"><stop stop-color="#f2f5fb"/><stop offset=".5" stop-color="#b8c2d4"/><stop offset="1" stop-color="#8792a6"/></linearGradient></defs><path fill="url(#clawProngSilverL)" d="M22 3C8 12 4 32 16 49l5-3C12 31 14 15 26 7Z"/></svg></span>
+              <span class="claw-prong right"><svg viewBox="0 0 32 54" aria-hidden="true"><defs><linearGradient id="clawProngSilverR" x1="32" y1="0" x2="0" y2="54"><stop stop-color="#f2f5fb"/><stop offset=".5" stop-color="#b8c2d4"/><stop offset="1" stop-color="#8792a6"/></linearGradient></defs><path fill="url(#clawProngSilverR)" d="M10 3c14 9 18 29 6 46l-5-3c9-15 7-31-5-39Z"/></svg></span>
+            </div>
+          </div>
+        </div>
+        <div class="claw-prizes" id="clawPrizes">
+          <button class="claw-prize is-trophy" type="button" data-prize="0" aria-label="كرة ذهبية رقم 1"><img src="assets/ballon-dor.png" alt="" loading="lazy" decoding="async"></button>
+          <button class="claw-prize is-trophy" type="button" data-prize="0" aria-label="كرة ذهبية رقم 2"><img src="assets/ballon-dor.png" alt="" loading="lazy" decoding="async"></button>
+          <button class="claw-prize is-trophy" type="button" data-prize="0" aria-label="كرة ذهبية رقم 3"><img src="assets/ballon-dor.png" alt="" loading="lazy" decoding="async"></button>
+          <button class="claw-prize is-trophy" type="button" data-prize="0" aria-label="كرة ذهبية رقم 4"><img src="assets/ballon-dor.png" alt="" loading="lazy" decoding="async"></button>
+        </div>
+        <div class="claw-chute" aria-hidden="true"><i class="claw-well-mouth"></i></div>
+        <div class="claw-glass-inner" aria-hidden="true"></div>
+        <div class="claw-glass-front" aria-hidden="true"></div>
+        <i class="claw-glass-shine" aria-hidden="true"></i>
+      </div>
+      <div class="claw-console"><span>ليلة واحدة 4 بالون دور يرعبهم برايم مريومه</span><span class="console-lights" aria-hidden="true">● ● ●</span></div>
+      <div class="claw-console-strip" aria-hidden="true"><div class="mini-joystick"><i></i><b id="miniJoyRod"><span></span></b></div><div class="mini-arcade-btn" id="miniArcadeBtn"></div></div>
+      <div class="claw-slots-row" aria-hidden="true"><i class="slot-box wide"><b>♥</b></i><i class="slot-box narrow"><b>♥</b></i></div>
+    </div>
+    <div class="claw-control-pod" aria-label="أدوات تحريك المخلب">
+      <div class="claw-dpad" aria-label="عداد تحريك المخلب">
+        <button class="claw-move claw-move-left" type="button" data-move="-1" aria-label="حرّكي المخلب لليسار">←</button>
+        <button class="claw-move claw-move-right" type="button" data-move="1" aria-label="حرّكي المخلب لليمين">→</button>
+        <div class="claw-joystick" id="clawJoystick" role="slider" aria-label="عصا تحريك المخلب" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><svg class="claw-speedometer" viewBox="0 0 64 64" aria-hidden="true"><circle class="claw-gauge-face" cx="32" cy="32" r="27"></circle><path class="claw-gauge-arc" d="M12 42 A24 24 0 0 1 52 42"></path><path class="claw-gauge-ticks" d="M14 39l5-2M18 24l5 3M28 16l2 6M36 16l-2 6M46 24l-5 3M50 39l-5-2"></path><g class="claw-joystick-stick" id="clawJoystickStick"><path d="M32 34 32 16"></path><circle cx="32" cy="34" r="2.8"></circle></g><circle class="claw-gauge-hub" cx="32" cy="34" r="1.1"></circle></svg></div>
+      </div>
+      <button class="claw-grab-button" id="clawGrab" type="button">اضغطي</button>
+    </div>
+    <p class="claw-status" id="clawStatus" aria-live="polite"></p>
+  </div>
+  <button class="last-page-cta" id="lastPageButton" type="button" aria-label="آخر صفحة" hidden>ONE LAST THING</button>
+  
+  <div class="claw-reward" id="clawReward" role="dialog" aria-modal="true" aria-labelledby="clawRewardTitle" hidden>
+    <div class="claw-reward-card"><div class="reward-art" id="rewardArt"></div><h3 id="clawRewardTitle"></h3><p id="clawRewardCopy"></p><div class="claw-choices" id="clawChoices" hidden><button type="button" class="claw-choice" data-choice="flowers"><span>الورود اللي عاملة عليها ريبوست</span><small>اتأخرتي انت خلي بالك، لأن دي كانت أول حاجة اتكتبت في الكراسة 😆</small></button><button type="button" class="claw-choice" data-choice="box"><span>كلمات متقاطعة</span></button></div><button class="claw-grab-button" id="closeClawReward" type="button">حلوة المفاجأة ✨</button><div class="secret-photo-carousel" id="secretPhotoCarousel" hidden aria-hidden="true"><div class="secret-photo-viewport" id="secretPhotoViewport" role="group" tabindex="0" aria-label="صور المفاجأة"><div class="secret-photo-track" id="secretPhotoTrack"><div class="secret-photo-slide"><img src="assets/secret-gift/01-secret-gift.jpg" alt="I have a secret gift for you" draggable="false"></div><div class="secret-photo-slide"><img src="assets/secret-gift/02-reveal-line.jpg" alt="خط مرسوم يكمل المفاجأة" draggable="false"></div><div class="secret-photo-slide"><img src="assets/secret-gift/03-its-me.jpg" alt="It's me" draggable="false"></div></div></div><span class="secret-reaction" id="secretReaction" aria-hidden="true" hidden>🤨</span></div></div>
+  </div>
+  <section class="flower-surprise" id="flowerSurprise" aria-label="مفاجأة الورد" aria-hidden="true" hidden>
+    <button class="flower-surprise-close" id="closeFlowerSurprise" type="button" aria-label="إغلاق مفاجأة الورد">×</button>
+    <button class="flower-surprise-restart" id="restartFlowerSurprise" type="button" aria-label="إعادة تشغيل الورد" title="إعادة تشغيل الورد">↻</button>
+    <canvas id="flowerParticleCanvas" aria-label="باقة ورود مرسومة بالنقاط"></canvas>
+  </section>
+  <section class="crossword-surprise" id="crosswordSurprise" role="dialog" aria-modal="true" aria-label="لعبة الكلمات المتقاطعة" aria-describedby="crosswordInstructions crosswordStatus" aria-hidden="true" hidden>
+    <button class="crossword-close" id="closeCrosswordSurprise" type="button" aria-label="إغلاق لعبة الكلمات المتقاطعة">×</button>
+    <button class="crossword-replay" id="replayCrossword" type="button" aria-label="إعادة تشغيل اللعبة" title="إعادة تشغيل اللعبة">↻</button>
+    <div class="crossword-shell">
+      <p class="crossword-instructions" id="crosswordInstructions">اكتبي الحروف الحمرا وباقي الجملة</p>
+      <div class="crossword-game-area">
+        <aside class="crossword-sticker" id="crosswordSticker" hidden aria-hidden="true">
+          <img id="crosswordStickerImage" src="" alt="" draggable="false">
+          <p id="crosswordStickerCaption"></p>
+        </aside>
+        <div class="crossword-board" id="crosswordBoard" dir="ltr" role="group" aria-label="كلمات متقاطعة بالإنجليزية"></div>
+      </div>
+      <p class="crossword-status" id="crosswordStatus" aria-live="polite">كمّلي الخانات الحمرا عشان تكتشفي الرسالة</p>
+      <div class="crossword-victory" id="crosswordVictory" hidden>
+        <p class="crossword-victory-message">ALWAYS ♥ YOU FOREVER</p>
+        <p class="crossword-victory-thought">يعني بالله عليكي فين بقى الحكمة بقى لما تبقى O عادي كده وخلاص 🤔</p>
+        <div class="crossword-victory-art-wrap"><img class="crossword-victory-art" src="assets/crossword/you-complete-me.png" alt="رسم قطعتين متكاملتين" draggable="false"></div>
+        <p class="crossword-victory-art-caption">You complete me <span aria-hidden="true">♥</span></p>
+      </div>
+    </div>
+    <div class="crossword-first-o" id="crosswordFirstO" hidden aria-hidden="true"><img src="assets/crossword/01-o-sad.jpg" alt=""><span>هذا زعل نبي نفرحه</span></div>
+    <div class="crossword-win-burst" id="crosswordWinBurst" hidden aria-hidden="true">
+      <img src="assets/crossword/win-celebration.jpg" alt="" draggable="false">
+      <span>🥳🥳🥳🥳</span>
+    </div>
+    <div class="crossword-confetti" id="crosswordConfetti" aria-hidden="true"></div>
+  </section>
+  <section class="xo-surprise" id="xoSurprise" role="dialog" aria-modal="true" aria-label="X and Heart game" aria-describedby="xoInstructions xoStatus" aria-hidden="true" hidden>
+    <button class="xo-close" id="closeXoSurprise" type="button" aria-label="Close X and Heart game">×</button>
+    <div class="xo-shell">
+      <p class="xo-instructions" id="xoInstructions">Choose an empty square to place X.</p>
+      <div class="xo-board" id="xoBoard" role="group" aria-label="Tic-tac-toe board">
+        <svg class="xo-grid-art" viewBox="0 0 300 300" aria-hidden="true"><path d="M100 18 Q97 150 101 282 M200 20 Q203 153 199 280 M18 100 Q148 97 282 102 M20 200 Q151 204 280 198"></path></svg>
+        <svg class="xo-win-line" id="xoWinLine" viewBox="0 0 300 300" aria-hidden="true"><path id="xoWinPath" d=""></path><g id="xoWinHearts"></g></svg>
+      </div>
+      <p class="xo-status" id="xoStatus" aria-live="polite">Your turn.</p>
+      <div class="xo-controls"><span class="xo-score" aria-label="Heart wins"><b id="xoHeartScore">0</b><span aria-hidden="true">♥</span></span><button class="xo-reset" id="resetXoGame" type="button" aria-label="Start a new game" title="New game">↻</button></div>
+      <div class="xo-victory" id="xoVictory" aria-live="polite" hidden>
+        <p class="xo-win-title" id="xoWinTitle" dir="ltr">YOU WON MY HEART ♥</p>
+        <p class="xo-win-subtitle" id="xoWinSubtitle" dir="ltr" hidden>LOVE ALWAYS WINS ♥</p>
+        <div class="xo-win-art-wrap"><img class="xo-win-art" src="assets/tic-tac-toe/you-won-my-heart.jpg" alt="For you, my favorite person" draggable="false"><span class="xo-heart-glow" aria-hidden="true"><i>♡</i><i>♡</i><i>♡</i></span></div>
+      </div>
+    </div>
+  </section>
+</section>
+<nav class="journey-dock" id="journeyDock" aria-label="التنقل بين لحظات الحكاية">
+  <button class="dock-item is-active" type="button" data-dock="welcome" aria-label="البداية" aria-current="step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9L12 2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>البداية</span></button>
+  <button class="dock-item" type="button" data-dock="letter" aria-label="الرسالة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span>الرسالة</span></button>
+  <button class="dock-item" type="button" data-dock="flight" aria-label="اللقاء"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="6" r="2.5"/><circle cx="17" cy="5" r="2.5"/><path d="M5 20v-5l1-4 4 1 2 8M14 20l.5-8 4-1 2 4v5M9 13l4-3 3 2"/></svg><span>اللقاء</span></button>
+  <button class="dock-item" type="button" data-dock="cake" aria-label="التورتة" aria-disabled="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14v8H5zM3 20h18M7 12V9a2 2 0 0 1 4 0v3m2 0V8a2 2 0 0 1 4 0v4"/><path d="M8 3v2m8-3v3"/></svg><span>التورتة</span></button>
+  <button class="dock-item" type="button" data-dock="claw" aria-label="لعبة المخلب" aria-disabled="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 8h16M8 3v5m8-5v5M12 10v5m-3 0 3 3 3-3"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg><span>المخلب</span></button>
+  <button class="dock-item dock-last-page" type="button" data-dock="last-page" aria-label="آخر صفحة" title="آخر صفحة" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4V20H6z"/><path d="M14 3.5V8h4M12 10.5l1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4z"/></svg><span>آخر صفحة</span></button>
+</nav>
+</div>
+<nav class="rail"><span>فهرس الليلة</span><div><button class="active" data-rail="letter">01 <i>رسالة</i></button><button data-rail="flight">02 <i>لقاء</i></button><button data-rail="game">03 <i>مفاجأة</i></button><button data-rail="flowers">04 <i>ورد</i></button><button data-rail="cake">05 <i>شمعة</i></button><button data-rail="wish">06 <i>أمنية</i></button></div><span>مريم</span></nav>
+<section class="chapter current" id="letter"><header class="chapter-head"><p class="eyebrow">01 — A NOTE FROM ME</p><h2>في كلام<br><em>مستنيكي</em></h2><p>الشريط ده مخبّي رسالة صغيرة… اسحبيه براحة.</p></header><div class="letter-stage"><span class="glint g1">✦</span><span class="glint g2">✧</span><div class="envelope" id="envelope"><div class="paper"><small>إلى مريومه</small><b>كل سنة وإنتِ<br>أجمل حكاية.</b><i>بكل الحب · M</i></div><div class="env-back"></div><div class="env-left"></div><div class="env-right"></div><div class="env-flap"></div><button id="ribbon" class="seal" aria-label="افتحي الرسالة">M</button></div><p id="envelopeHint" class="caption">اسحبي الختم لتحت</p></div><article class="letter-copy" id="letterFull"><small>إلى مريومتي الحلوة</small><p>كل سنة وإنتِ طيبة يا أجمل وأحنّ حد في حياتي. أتمنى سنتك الجديدة تبقى مليانة راحة وفرح وحاجات بتحبيها، وتفضلي دايمًا منوّرة أيامي بضحكتك. عملتلك الحكاية دي عشان أقولك إنك غالية عليا أوي… ويارب كل أمنياتك تلاقي طريقها ليكي. بحبك، وكل سنة وإنتِ أجمل هدية في الدنيا.</p><i>بحبك، M　♥</i></article><footer class="chapter-nav"><span>١ / ٦</span><button class="button outline next" data-next="flight">نكمّل ←</button></footer></section>
+<section class="chapter" id="flight"><header class="chapter-head"><p class="eyebrow">02 — CLOSER TO YOU</p><h2>خطوة صغيرة<br><em>ناحيتك</em></h2><p>خديها من إيدها… وودّيها للشخص اللي مستنيها فوق.</p></header><div class="flight" id="characterScene"><div class="moon"></div><div class="orbit"></div><div class="trail"></div><div class="person waiting"><svg viewBox="0 0 100 170"><circle cx="50" cy="34" r="20" fill="#d6ad91"/><path d="M30 32c0-18 12-28 24-26 16 1 22 17 16 31l-8-9-24 6-8 10z" fill="#29212c"/><path d="M27 69q23-20 46 0l11 59H16z" fill="#e8d4bb"/><path d="M31 124l-7 39m45-39 7 39" stroke="#d3a37e" stroke-width="9" stroke-linecap="round"/><path d="M20 83L4 113m72-30 14 29" stroke="#d6ad91" stroke-width="8" stroke-linecap="round"/></svg><small>مستنيكي هنا</small></div><div class="person traveler" id="girl" tabindex="0" role="button" aria-label="اسحبي الشخصية باتجاهي"><svg viewBox="0 0 100 170"><circle cx="50" cy="34" r="20" fill="#edc2a5"/><path d="M29 36c-5-23 11-34 26-33 20 2 29 25 16 48l-5-19-9-12-20 8-8 22z" fill="#4b283b"/><path d="M25 70q25-22 50 0l12 61H13z" fill="#c88791"/><path d="M31 126l-8 37m46-37 8 37" stroke="#edc2a5" stroke-width="9" stroke-linecap="round"/><path d="M18 85L5 116m77-31 14 29" stroke="#edc2a5" stroke-width="8" stroke-linecap="round"/></svg><span>✦</span></div><p class="flight-caption" id="flightMessage">خديها في أي اتجاه… النجمة هتدلّها على الطريق</p><div class="meter"><i id="flightProgress"></i></div></div><footer class="chapter-nav"><span>٢ / ٦</span><button class="button outline next" data-next="game">وصلوا لبعض ←</button></footer></section>
+<section class="chapter" id="game"><header class="chapter-head"><p class="eyebrow">03 — A LITTLE SURPRISE</p><h2>اختاري<br><em>مفاجأتك</em></h2><p>كل كرة جواها حاجة حلوة… واحدة بس مستنياكي.</p></header><div class="arcade"><div class="arcade-head"><span>كرات متخبّية لمريومه</span><span id="orbCount">06 / 06</span></div><div class="glass" id="machineGlass"><div class="wire" id="claw"></div><div class="orbs" id="orbRack"></div></div><div class="arcade-base"><span>صندوق المفاجآت</span><div><button class="control" id="leftClaw">←</button><button class="button gold" id="grabBtn">اختاري دي</button><button class="control" id="rightClaw">→</button></div></div><p id="prizeResult" class="prize" aria-live="polite">حرّكي المقبض أو اختاري كرة بلمسة</p></div><footer class="chapter-nav"><span>٣ / ٦</span><button class="button outline next" data-next="flowers">بعد المفاجأة ←</button></footer></section>
+<section class="chapter" id="flowers"><header class="chapter-head"><p class="eyebrow">04 — FLOWERS FOR YOU</p><h2>باقة بتشبه<br><em>ذوقك</em></h2><p>لفّيها براحتك… واخدي وقتك مع كل تفصيلة.</p></header><div class="atelier"><div class="bouquet-stage" id="bouquetControl"><div class="halo"></div><canvas id="bouquet3d" class="three-canvas" tabindex="0" role="img" aria-label="باقة ورد ثلاثية الأبعاد، اسحبي لتدويرها"></canvas><svg class="bouquet" id="bouquetModel" viewBox="0 0 420 500" aria-hidden="true"><defs><linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8d7c5"/><stop offset=".5" stop-color="#c2a9a0"/><stop offset="1" stop-color="#866d76"/></linearGradient><linearGradient id="stem" x1="0" x2="1"><stop stop-color="#31483e"/><stop offset=".5" stop-color="#71866a"/><stop offset="1" stop-color="#2d483b"/></linearGradient><radialGradient id="rose"><stop stop-color="#f6c9bd"/><stop offset=".55" stop-color="#c97787"/><stop offset="1" stop-color="#71354d"/></radialGradient><radialGradient id="creamRose"><stop stop-color="#fff1d8"/><stop offset=".58" stop-color="#e9b99f"/><stop offset="1" stop-color="#ad6d70"/></radialGradient></defs><ellipse cx="215" cy="452" rx="122" ry="18" fill="#05050a" opacity=".35"/><g fill="none" stroke="url(#stem)" stroke-width="7" stroke-linecap="round"><path d="M207 420Q156 270 93 120"/><path d="M210 420Q190 240 174 82"/><path d="M211 420Q227 222 256 100"/><path d="M215 420Q282 280 326 145"/><path d="M212 420Q124 310 74 221"/><path d="M216 420Q297 310 351 225"/></g><g fill="#71876f"><path d="M125 275q-53-48-68-8 23 42 68 8"/><path d="M148 322q49-57 70-21-11 48-70 21"/><path d="M276 287q43-48 64-13-13 44-64 13"/><path d="M180 240q-47-54-65-20 14 44 65 20"/><path d="M244 340q48-52 68-16-14 46-68 16"/></g><g transform="translate(92 111)"><circle r="44" fill="#74384f"/><path d="M0-43C26-45 36-18 16-4 41 7 25 35 3 27 0 54-29 43-26 20-52 11-40-15-18-15-28-35-13-51 0-43" fill="url(#rose)"/><path d="M-20 5q8-31 35-23 15 18-3 35-25 7-32-12 3-14 18-15 13 7 2 18" fill="#e7a7a1"/></g><g transform="translate(174 76)"><circle r="42" fill="#a5725d"/><path d="M0-42C26-46 37-17 14-2 39 12 20 37 0 25-5 51-31 39-24 16-52 8-38-21-17-17-24-38-10-49 0-42" fill="url(#creamRose)"/></g><g transform="translate(256 93)"><circle r="43" fill="#74384f"/><path d="M0-42C28-44 35-16 15-3 38 12 20 38-1 26-7 50-33 37-24 15-51 7-38-20-17-16-25-37-10-50 0-42" fill="url(#rose)"/></g><g transform="translate(326 138)"><circle r="39" fill="#a5725d"/><path d="M0-39C24-42 34-15 13-2 35 10 18 34-1 24-5 46-30 36-22 13-47 6-35-20-16-15-22-35-9-46 0-39" fill="url(#creamRose)"/></g><g transform="translate(74 220) scale(.76)"><circle r="40" fill="#74384f"/><path d="M0-40C26-43 35-16 14-3 37 11 18 36-1 25-5 48-31 37-23 14-48 7-36-20-16-15-23-36-9-47 0-40" fill="url(#rose)"/></g><g transform="translate(351 222) scale(.78)"><circle r="40" fill="#a5725d"/><path d="M0-40C25-42 34-16 14-3 36 11 18 36-1 24-5 47-30 36-23 14-48 7-36-20-16-15-23-36-9-47 0-40" fill="url(#creamRose)"/></g><path d="M92 262 141 423q70 28 143-4l43-154q-105 70-235-3" fill="url(#paper)" stroke="#efe0cf" stroke-opacity=".5" stroke-width="3"/><path d="M120 315q91 80 210-17M132 329q104 82 184 12" fill="none" stroke="#f2e3d2" stroke-opacity=".46" stroke-width="2"/><path d="M207 408q-42 29-3 58 36-28 3-58m0 7q43 22 26 45-24 6-29-27" fill="#b4697b" stroke="#e4b8b1" stroke-width="3"/></svg><span class="shine"></span></div><div class="atelier-copy"><small>ورد مختار ليكي</small><h3>ورد مختار<br>واحدة واحدة</h3><p>تفاصيل دافية، ألوان هادية، وربطة معمولة مخصوص. الباقة دي بتستاهل تتلف عشان تتشاف من كل ناحية.</p><div class="swatches"><i></i><i></i><i></i><span>وردي غباري · عاجي · زيتوني</span></div><p class="drag-hint">اسحبي لتدوير الباقة　↔</p><button class="button outline next" data-next="cake">للتورتة ←</button></div></div><footer class="chapter-nav"><span>٤ / ٦</span><small>اختيار صغير، بمحبة كبيرة</small></footer></section>
+<section class="chapter" id="cake"><header class="chapter-head"><p class="eyebrow">05 — MAKE A WISH</p><h2>خدي نفس…<br><em>واتمني</em></h2><p>لفّي التورتة، فكّري في أمنيتك، وبعدين اطفي الشمعة.</p></header><div class="cake-room"><div class="spotlight"></div><div class="cake-stage" id="cakeControl"><canvas id="cake3d" class="three-canvas" tabindex="0" role="img" aria-label="تورتة شوكولاتة ثلاثية الأبعاد، اسحبي لتدويرها وانفخي لإطفاء الشمعة"></canvas><div class="cake" id="cakeModel"><button class="candle" id="candle" aria-label="اطفي الشمعة"><i id="flame"></i></button><div class="cake-top"><span>✦　✧　✦</span><b>م</b></div><div class="tier upper"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="tier lower"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="stand"><i></i></div></div></div><p class="cake-hint" id="cakeHint">لفّي التورتة بإيدك… ولما تبقي جاهزة اضغطي الزر عشان تطفي الشمع.</p><button class="button gold" id="blowBtn" type="button">هوفي يا مريومه</button></div><footer class="chapter-nav"><span>٥ / ٦</span><button class="button outline next" data-next="wish">أمنيتك ←</button></footer></section>
+<section class="chapter" id="wish"><header class="chapter-head"><p class="eyebrow">06 — YOUR YEAR, YOUR WAY</p><h2>أمنية واحدة<br><em>للسنة الجديدة</em></h2><p>اكتبيها… وسيبيها تلاقي طريقها للنجوم.</p></header><form class="wish-form" id="wishForm"><span>✧</span><label for="wishText">إيه أكتر حاجة نفسك فيها؟</label><textarea id="wishText" maxlength="400" required placeholder="اكتبي أمنيتك هنا…"></textarea><div><small>أمنيتك هتتسجل على الجهاز في النسخة التجريبية.</small><button class="button gold" type="submit">أرسلي أمنيتك　↗</button></div></form><p class="thanks" id="wishThanks" hidden>وصلت أمنيتك في النسخة التجريبية. يا رب تتحقق كلها. <b>♥</b></p><footer class="final-note"><span>مريومه، وجودك بيخلّي الدنيا أحنّ.</span><i></i><small>بحب كبير · م</small></footer><footer class="chapter-nav"><span>٦ / ٦</span><button class="button outline" id="backHome">ارجعي للبداية ↑</button></footer></section></div></main><div class="arrival-fog" id="arrivalFog" aria-hidden="true"><canvas id="fogEffectCanvas" class="fog-effect-canvas"></canvas><i></i><i></i><i></i><svg class="fog-silk" viewBox="0 0 1440 900" preserveAspectRatio="none"><defs><g id="fogLilyShape"><path d="M50 53C26 40 18 16 34 9 49 3 56 28 50 53M50 53C49 28 64 5 78 12 94 21 71 45 50 53M50 53C73 41 96 42 94 57 91 74 68 68 50 53M50 53C74 68 84 91 68 96 52 100 48 75 50 53M50 53C45 77 31 98 18 86 5 73 29 57 50 53M50 53C28 59 5 50 8 35 12 19 38 38 50 53"/><circle cx="51" cy="54" r="4"/></g></defs><path class="silk-thread thread-pink" d="M-120 580 C170 220 365 840 670 520 S1070 170 1560 390"/><path class="silk-thread thread-gold" d="M-100 680 C200 360 460 710 720 430 S1130 320 1560 185"/></svg><svg class="fog-lily lily-one" viewBox="0 0 100 105"><use href="#fogLilyShape"/></svg><svg class="fog-lily lily-two" viewBox="0 0 100 105"><use href="#fogLilyShape"/></svg><svg class="fog-lily lily-three" viewBox="0 0 100 105"><use href="#fogLilyShape"/></svg><svg class="fog-lily lily-four" viewBox="0 0 100 105"><use href="#fogLilyShape"/></svg><svg class="fog-lily lily-five" viewBox="0 0 100 105"><use href="#fogLilyShape"/></svg><svg class="fog-lily lily-six" viewBox="0 0 100 105"><use href="#fogLilyShape"/></svg></div><div class="celebration" id="celebration"></div><div class="toast" id="toast"></div></body></html>
+
+
+
+
+
+
+
+
+
+

@@ -1,6 +1,14 @@
 'use strict';
 const $ = (q, root = document) => root.querySelector(q);
 const $$ = (q, root = document) => [...root.querySelectorAll(q)];
+function loadDeferredImages(root) {
+  if (!root) return;
+  const images = root.matches?.('img[data-src]') ? [root] : root.querySelectorAll?.('img[data-src]') || [];
+  images.forEach(image => {
+    image.src = image.dataset.src;
+    image.removeAttribute('data-src');
+  });
+}
 function openGalaxyGallery(setId) {
   let overlay = document.getElementById('galaxyOverlay');
   if (!overlay) {
@@ -51,14 +59,14 @@ function prepareJourneyMotion() {
   if (window.gsap && window.Draggable && window.MotionPathPlugin) return Promise.resolve(true);
   if (!journeyMotionPromise) {
     journeyMotionPromise = (async () => {
-      for (const src of journeyMotionFiles) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = src; script.async = false;
-          script.onload = resolve; script.onerror = () => reject(new Error(`Could not load ${src}`));
-          document.head.append(script);
-        });
-      }
+      const loadScript = src => new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src; script.async = false;
+        script.onload = resolve; script.onerror = () => reject(new Error(`Could not load ${src}`));
+        document.head.append(script);
+      });
+      await loadScript(journeyMotionFiles[0]);
+      await Promise.all(journeyMotionFiles.slice(1).map(loadScript));
       window.gsap?.registerPlugin(window.Draggable, window.MotionPathPlugin);
       return true;
     })().catch(error => {
@@ -265,9 +273,8 @@ function celebrate(count) {
 }
 async function begin() {
   if (started || (!previewMode && (!birthdayAt || Date.now() < birthdayAt.getTime()))) return;
-  await prepareJourneyMotion();
-  if (started || (!previewMode && (!birthdayAt || Date.now() < birthdayAt.getTime()))) return;
-  if (!travelerDragInitialized) { setupTravelerDrag(); travelerDragInitialized = true; }
+  // Start the experience immediately. Optional drag helpers continue loading in the background.
+  void prepareJourneyMotion();
   started = true; document.body.classList.add("journey-open"); $("#countHint").textContent = "الليلة بدأت… خدي وقتك مع كل تفصيلة";
   stopTubesBackground();
   $("#experience").classList.add("is-open", "birthday-active");
@@ -336,6 +343,7 @@ function prepareFlightScreen() {
   birthdayWelcome.classList.remove('is-active', 'is-leaving');
   flightScreen.classList.add('is-active');
   if (flightState !== 'met' && flightState !== 'launching') flightState = 'waiting';
+  if (!travelerDragInitialized) { setupTravelerDrag(); travelerDragInitialized = true; }
   void requestBirthday3D();
   const video = $('.boy-gesture-video'), source = video?.querySelector('source[data-src]');
   if (source) { source.src = source.dataset.src; source.removeAttribute('data-src'); video.load(); }
@@ -922,7 +930,7 @@ function launchFireworks() {
     {core:'#fff3f8',colors:['#ff83b9','#ed4f92','#ffd1e5']},
     {core:'#f2fcff',colors:['#83e9ff','#50cde8','#d0f7ff']}
   ];
-  let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,tapStart=null;
+  let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,lastRenderAt=0,tapStart=null;
   const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1.25:1.5);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();addEventListener('resize',resize,{passive:true});
   const portraitObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&!portraitAt){portraitAt=performance.now();birthdayWelcome.classList.add('is-portrait-moment');}}, {threshold:.4});
@@ -952,6 +960,9 @@ function launchFireworks() {
   birthdayWelcome.addEventListener('pointercancel',()=>{tapStart=null;},{passive:true});
   const frame=now=>{
     if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);portraitObserver.disconnect();fireworksLoop=0;return;}
+    // Rendering every other display frame keeps the full fireworks stream while halving mobile paint work.
+    if(isSmall&&now-lastRenderAt<32){fireworksLoop=requestAnimationFrame(frame);return;}
+    lastRenderAt=now;
     const w=innerWidth,h=innerHeight,dt=lastFrame?Math.min(2,(now-lastFrame)/16.667):1;lastFrame=now;
     const portrait=portraitAt>0,age=portrait?now-portraitAt:0,boost=true,stream=portrait&&age>300;
     ctx.clearRect(0,0,w,h);
@@ -979,12 +990,25 @@ function launchFireworks() {
       glow.addColorStop(0,`rgba(255,252,238,${f.life*.72})`);glow.addColorStop(.18,`rgba(255,216,150,${f.life*.34})`);glow.addColorStop(1,'rgba(255,216,150,0)');
       ctx.globalAlpha=f.life;ctx.fillStyle=glow;ctx.fillRect(f.x-radius,f.y-radius,radius*2,radius*2);f.life-=.09*dt;if(f.life<=0)flashes.splice(i,1);
     }
+    const batches=new Map();
     for(let i=particles.length-1;i>=0;i--){
       const p=particles[i];p.px=p.x;p.py=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.gravity*dt;p.vx*=Math.pow(p.drag,dt);p.life-=p.decay*dt;
-      ctx.globalAlpha=Math.max(0,p.life*.72);ctx.strokeStyle=p.color;ctx.lineWidth=Math.max(.45,p.size*p.life);ctx.beginPath();ctx.moveTo(p.px,p.py);ctx.lineTo(p.x,p.y);ctx.stroke();
-      ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.45,p.size*.65),0,Math.PI*2);ctx.fill();
-      if(p.twinkle&&p.life>.22){ctx.globalAlpha=p.life*.58;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(p.x-p.size*2.1,p.y);ctx.lineTo(p.x+p.size*2.1,p.y);ctx.moveTo(p.x,p.y-p.size*2.1);ctx.lineTo(p.x,p.y+p.size*2.1);ctx.stroke();}
+      if(p.life>0){
+        const bin=Math.min(3,Math.floor(Math.max(0,p.life)*4)),key=p.color+':'+bin;
+        let batch=batches.get(key);
+        if(!batch){batch={color:p.color,bin,lines:[],dots:[],twinkles:[]};batches.set(key,batch);}
+        batch.lines.push(p.px,p.py,p.x,p.y);batch.dots.push(p.x,p.y,Math.max(.45,p.size*.65));
+        if(p.twinkle&&p.life>.22)batch.twinkles.push(p.x,p.y,p.size*2.1);
+      }
       if(p.life<=0)particles.splice(i,1);
+    }
+    for(const batch of batches.values()){
+      ctx.globalAlpha=(batch.bin+1)/4*.72;ctx.strokeStyle=batch.color;ctx.lineWidth=.85;ctx.beginPath();
+      for(let j=0;j<batch.lines.length;j+=4){ctx.moveTo(batch.lines[j],batch.lines[j+1]);ctx.lineTo(batch.lines[j+2],batch.lines[j+3]);}
+      ctx.stroke();ctx.globalAlpha=(batch.bin+1)/4;ctx.fillStyle=batch.color;ctx.beginPath();
+      for(let j=0;j<batch.dots.length;j+=3){ctx.moveTo(batch.dots[j]+batch.dots[j+2],batch.dots[j+1]);ctx.arc(batch.dots[j],batch.dots[j+1],batch.dots[j+2],0,Math.PI*2);}
+      ctx.fill();
+      if(batch.twinkles.length){ctx.globalAlpha=(batch.bin+1)/4*.58;ctx.lineWidth=.7;ctx.beginPath();for(let j=0;j<batch.twinkles.length;j+=3){const x=batch.twinkles[j],y=batch.twinkles[j+1],s=batch.twinkles[j+2];ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s);}ctx.stroke();}
     }
     ctx.restore();
     if(stream&&now>confettiEnd){confettiEnd=now+(isSmall?90:65);addConfetti(Math.random()*w,-16,['#83e9ff','#ff83b9','#f6d28a','#fff4df'][Math.floor(Math.random()*4)],true);}
@@ -1164,7 +1188,12 @@ function flyTowardBoy(startX=0,startY=0){
     const landed=traveler.getBoundingClientRect(),gap=6;
     const settleX=boyRect.left-gap-landed.right;
     const settleY=boyRect.bottom-landed.bottom-boyRect.height*.1;
-    gsap.to(traveler,{x:`+=${settleX}`,y:`+=${settleY}`,duration:.32,ease:'power2.out',onComplete:showArrivalSequence});
+    if(window.gsap) gsap.to(traveler,{x:`+=${settleX}`,y:`+=${settleY}`,duration:.32,ease:'power2.out',onComplete:showArrivalSequence});
+    else {
+      traveler.style.transition='transform .32s cubic-bezier(.2,.72,.2,1)';
+      traveler.style.transform=`translate(${endX+settleX}px,${endY+settleY}px) scale(${flyScale})`;
+      setTimeout(showArrivalSequence,340);
+    }
   };
   const {balloon,string,body,bridge}=travelerLayers();
   if(!window.gsap||!balloon||!string||!body||!bridge){
@@ -1726,7 +1755,9 @@ async function initializeBirthday3D() {
 function mountThreeStage(THREE, canvas, model, flameClick) {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const mobileRenderer = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+    const pixelRatioCap = mobileRenderer ? 1.12 : 1.5;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1764,6 +1795,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     }
     function loop(time) {
       if (!visible || document.hidden) { renderer.setAnimationLoop(null); looping = false; draw(time); return; }
+      if (mobileRenderer && lastTime && time - lastTime < 32) return;
       const dt = Math.min(40, lastTime ? time - lastTime : 16); lastTime = time;
       if (!dragging && !reduce.matches) model.group.rotation.y += model.idle * dt / 1000;
       if (!dragging && (Math.abs(spinVelocityY) > .00002 || Math.abs(spinVelocityX) > .00002)) {
@@ -1783,7 +1815,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     function resize() {
       const r = canvas.getBoundingClientRect(); width = r.width; height = r.height;
       if (!width || !height) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); renderer.setSize(width, height, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap)); renderer.setSize(width, height, false);
       camera.aspect = width / height; camera.updateProjectionMatrix(); draw();
     }
     const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas);
@@ -2227,6 +2259,7 @@ if ('IntersectionObserver' in window) {
     if (secretPhotoCarousel) {
       secretPhotoCarousel.hidden = !secondPrizeReveal;
       secretPhotoCarousel.setAttribute('aria-hidden', String(!secondPrizeReveal));
+      if (secondPrizeReveal) loadDeferredImages(secretPhotoCarousel);
     }
     reward.dataset.gallery = firstPrizeReveal ? data.gallery : '';
     reward.dataset.rewardStage = firstPrizeReveal ? 'guess' : secondPrizeReveal ? 'secret-intro' : data.crossword ? 'crossword-intro' : fourthPrizeReveal ? 'xo-intro' : '';
@@ -2411,6 +2444,7 @@ if ('IntersectionObserver' in window) {
     window.clearTimeout(crosswordStickerHideTimer);
     const reaction = crosswordOReactions[Math.min(crosswordStickerCount, crosswordOReactions.length - 1)];
     if (crosswordStickerCount === 0 && crosswordFirstO) {
+      loadDeferredImages(crosswordFirstO);
       crosswordFirstO.hidden = false;
       crosswordFirstO.classList.remove('is-visible');
       void crosswordFirstO.offsetWidth;
@@ -2438,12 +2472,14 @@ if ('IntersectionObserver' in window) {
   }
   function showCrosswordWinBurst() {
     if (!crosswordWinBurst) return;
+    loadDeferredImages(crosswordWinBurst);
     crosswordWinBurst.hidden = false;
     crosswordWinBurst.classList.remove('is-visible');
     void crosswordWinBurst.offsetWidth;
     crosswordWinBurst.classList.add('is-visible');
   }
   function showCrosswordWin() {
+    loadDeferredImages(crosswordVictory);
     window.clearTimeout(crosswordStickerHideTimer);
     if (crosswordFirstO) {
       crosswordFirstO.classList.remove('is-visible');
@@ -2760,6 +2796,7 @@ if ('IntersectionObserver' in window) {
     xoWinSubtitle.hidden = naturalHeartWin;
     xoWinTitle.textContent = 'YOU WON MY HEART ♥';
     xoVictory.hidden = false;
+    loadDeferredImages(xoVictory);
     renderXoBoard();
     closeXoSurprise?.focus({ preventScroll: true });
   }

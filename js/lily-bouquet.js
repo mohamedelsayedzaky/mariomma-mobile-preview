@@ -34,6 +34,7 @@
       let elapsedTime = 0;
       let lastTimestamp = null;
       let rafId = null;
+      let lastMobileDraw = 0;
 
       // Pointer parallax state (smoothly interpolated)
       let targetPointerX = 0;
@@ -1077,6 +1078,12 @@
       // Ultra-fast 60fps animation loop (zero shadowBlur)
       function animate(timestamp) {
         try {
+          const mobileFrame = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+          if (mobileFrame && lastMobileDraw && timestamp - lastMobileDraw < 32) {
+            rafId = requestAnimationFrame(animate);
+            return;
+          }
+          lastMobileDraw = timestamp;
           if (lastTimestamp === null) {
             lastTimestamp = timestamp;
           }
@@ -1133,6 +1140,7 @@
         resizeCanvas();
         elapsedTime = 0;
         lastTimestamp = null;
+        lastMobileDraw = 0;
         burstParticles = [];
         bouquetYaw = 0;
         targetBouquetYaw = 0;
@@ -1202,6 +1210,16 @@
         }
       });
       window.addEventListener('resize', () => { if (active) resizeCanvas(); }, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        } else if (active && !rafId && !reducedMotionMode) {
+          lastTimestamp = null;
+          lastMobileDraw = 0;
+          rafId = requestAnimationFrame(animate);
+        }
+      });
       document.getElementById('restartFlowerSurprise')?.addEventListener('click', () => start());
       window.lilyBouquet = { start, stop };
     })();

@@ -682,7 +682,7 @@ body.is-lights-out #tubeBackground { filter:brightness(.52) saturate(.82); }
 .cake-dock .cake-arrival{bottom:-8px}
 .spring-layer{z-index:2!important}
 #springCoil{stroke:#f2a9d0;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 6px #f08fca85);transition:stroke-width .18s ease}
-@media(max-width:850px){.marioma-sitting-scene{width:min(62vw,390px)!important;height:min(53svh,440px)!important}.waiting-character{right:1%!important;width:clamp(132px,21vw,178px)!important;height:clamp(235px,42vh,290px)!important}.slingshot-scene:not(.is-met) .traveler-character{left:1%!important;width:clamp(128px,19vw,160px)!important;height:clamp(285px,48vh,355px)!important}.arrival-picture{width:min(325px,43vw);top:5%}.cake-dock{width:86vw;height:410px}.cake-dock .cake-stage{height:clamp(225px,34vh,290px)}}
+@media(max-width:850px){.marioma-sitting-scene{width:min(62vw,390px)!important;height:min(53svh,440px)!important}.waiting-character{right:1%!important;width:clamp(132px,21vw,178px)!important;height:clamp(235px,42vh,290px)!important}.slingshot-scene:not(.is-met) .traveler-character{left:14%!important;width:clamp(128px,19vw,160px)!important;height:clamp(285px,48vh,355px)!important}.arrival-picture{width:min(325px,43vw);top:5%}.cake-dock{width:86vw;height:410px}.cake-dock .cake-stage{height:clamp(225px,34vh,290px)}}
 @media(max-width:620px){.marioma-sitting-scene{width:min(82vw,350px)!important;height:min(48svh,390px)!important}.waiting-character{top:1%!important;right:-2%!important;width:126px!important;height:225px!important}.slingshot-scene:not(.is-met) .traveler-character{left:-2%!important;bottom:3%!important;width:118px!important;height:272px!important}.slingshot-scene.is-met{height:760px!important}.arrival-picture{width:min(250px,61vw);top:2%}.slingshot-scene.cake-ready .arrival-picture{top:0;transform:translateX(-50%) translateY(-12px) scale(.8)}.cake-dock,.cake-dock.cake-ready{left:50%!important;right:auto!important;bottom:-1%!important;width:100%;height:390px;min-height:0;transform:translateX(-50%) translateY(24px) scale(.96)}.cake-dock.cake-ready{transform:translateX(-50%) translateY(0) scale(1)}.cake-dock-title{top:-54px;left:0;right:0;width:100%;text-align:center}.cake-dock-title h3{font-size:1.35rem}.cake-dock .cake-room{padding-top:42px}.cake-dock .cake-stage{width:min(100vw,390px);height:235px}.cake-dock .cake-hint{font-size:9px;margin-bottom:3px}.cake-dock #blowBtn{min-height:41px;min-width:175px}.arrival-balloon{width:36%;height:33%}}
 @media(prefers-reduced-motion:reduce){.marioma-sitting-scene .scene-layer,.marioma-sitting-scene .scene-star,.arrival-picture>img,.arrival-sparkles i{animation:none!important}.arrival-balloon{animation:none!important}}
 /* Final interaction refinements. */
@@ -2285,3 +2285,42 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 body.envelope-scene-active .fireworks-caption{display:none!important}
 @media(max-width:620px){.letter-frame-hearts{inset:3.4% 4.4%}}
 @media(prefers-reduced-motion:reduce){.letter-frame-hearts{opacity:.7}.letter-frame-hearts i{animation:none!important}}
+
+.boy-gesture-sprite{position:absolute;inset:0 0 15px;background-image:url("../assets/boy-gesture-sheet.webp");background-repeat:no-repeat;background-size:800% 600%;background-position:0 0;display:block;pointer-events:none;filter:drop-shadow(0 8px 12px #020d1955)}
+.boy-gesture-sprite.is-playing{animation:boy-gesture-sheet 4s steps(1,end) infinite}
+@keyframes boy-gesture-sheet{0%{background-position:0.0000% 0.0000%}2.1277%{background-position:14.2857% 0.0000%}4.2553%{background-position:28.5714% 0.0000%}6.3830%{background-position:42.8571% 0.0000%}8.5106%{background-position:57.1429% 0.0000%}10.6383%{background-position:71.4286% 0.0000%}12.7660%{background-position:85.7143% 0.0000%}14.8936%{background-position:100.0000% 0.0000%}17.0213%{background-position:0.0000% 20.0000%}19.1489%{background-position:14.2857% 20.0000%}21.2766%{background-position:28.5714% 20.0000%}23.4043%{background-position:42.8571% 20.0000%}25.5319%{background-position:57.1429% 20.0000%}27.6596%{background-position:71.4286% 20.0000%}29.7872%{background-position:85.7143% 20.0000%}31.9149%{background-position:100.0000% 20.0000%}34.0426%{background-position:0.0000% 40.0000%}36.1702%{background-position:14.2857% 40.0000%}38.2979%{background-position:28.5714% 40.0000%}40.4255%{background-position:42.8571% 40.0000%}42.5532%{background-position:57.1429% 40.0000%}44.6809%{background-position:71.4286% 40.0000%}46.8085%{background-position:85.7143% 40.0000%}48.9362%{background-position:100.0000% 40.0000%}51.0638%{background-position:0.0000% 60.0000%}53.1915%{background-position:14.2857% 60.0000%}55.3191%{background-position:28.5714% 60.0000%}57.4468%{background-position:42.8571% 60.0000%}59.5745%{background-position:57.1429% 60.0000%}61.7021%{background-position:71.4286% 60.0000%}63.8298%{background-position:85.7143% 60.0000%}65.9574%{background-position:100.0000% 60.0000%}68.0851%{background-position:0.0000% 80.0000%}70.2128%{background-position:14.2857% 80.0000%}72.3404%{background-position:28.5714% 80.0000%}74.4681%{background-position:42.8571% 80.0000%}76.5957%{background-position:57.1429% 80.0000%}78.7234%{background-position:71.4286% 80.0000%}80.8511%{background-position:85.7143% 80.0000%}82.9787%{background-position:100.0000% 80.0000%}85.1064%{background-position:0.0000% 100.0000%}87.2340%{background-position:14.2857% 100.0000%}89.3617%{background-position:28.5714% 100.0000%}91.4894%{background-position:42.8571% 100.0000%}93.6170%{background-position:57.1429% 100.0000%}95.7447%{background-position:71.4286% 100.0000%}97.8723%{background-position:85.7143% 100.0000%}100.0000%{background-position:100.0000% 100.0000%}}
+.claw-move{font-size:0!important;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.claw-move svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.claw-move svg path{fill:none!important}
+.claw-grab-button,.claw-move,.claw-joystick{touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.heart-hub svg,.slot-box b svg{display:block;width:1em;height:1em;color:#f0cf8c;filter:drop-shadow(0 0 4px #e6bc5c66);pointer-events:none}
+.heart-hub{color:#f0cf8c!important}.slot-box b{color:#f0cf8c!important}
+.xo-win-heart{animation:none!important;filter:drop-shadow(0 0 3px #f1d07899)}
+.letter-copy .letter-greeting,.letter-copy .letter-praise,.letter-copy .letter-queen-line,.letter-copy .letter-paragraph,.letter-copy .letter-signoff{font-family:'Tajawal',Arial,sans-serif!important;direction:rtl;unicode-bidi:plaintext;letter-spacing:normal;font-kerning:normal;text-rendering:optimizeLegibility;text-wrap:wrap}
+.letter-copy{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.birthday-paper{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.traveler-character{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.traveler-character:focus{outline:none}
+.traveler-character:focus-visible{outline:2px solid #f3ddd8;outline-offset:5px;border-radius:24px}
+@media(max-width:620px){
+#flightScreen:not(.cake-view){box-sizing:border-box;min-height:100svh;padding:8px 8px calc(70px + env(safe-area-inset-bottom,0px))!important}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived){position:relative;width:100%;height:calc(100svh - 92px)!important;min-height:0!important;max-height:none;overflow:visible!important}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .waiting-character{top:6%!important;right:7%!important;left:auto!important;width:clamp(145px,40vw,198px)!important;height:auto!important;aspect-ratio:15/22;max-height:36svh;transform:none;transform-origin:center bottom!important}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{left:14%!important;right:auto!important;top:auto!important;bottom:13%!important;width:clamp(158px,44vw,192px)!important;height:auto!important;aspect-ratio:1024/1520;max-height:38svh;transform:none;transform-origin:center bottom!important}
+#flightScreen:not(.cake-view) .traveler-character.is-dragging{z-index:8}
+.boy-gesture-sprite{inset:0 0 13px}
+.claw-move{min-width:28px;min-height:28px}
+}
+@media(max-width:390px){
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .waiting-character{right:5%!important;width:clamp(142px,40vw,165px)!important;height:auto!important;max-height:33svh}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{left:15%!important;width:clamp(154px,44vw,176px)!important;height:auto!important;max-height:35svh}
+}
+@media(max-height:540px) and (orientation:landscape){
+#flightScreen:not(.cake-view){padding:4px 7px 58px!important}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived){height:calc(100svh - 66px)!important}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .waiting-character{top:3%!important;height:clamp(140px,51svh,245px)!important;width:auto!important}
+#flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{bottom:8%!important;height:clamp(150px,52svh,252px)!important;width:auto!important}
+}
+@media(prefers-reduced-motion:reduce){.boy-gesture-sprite.is-playing{animation:none;background-position:0 0}}
+
+.birthday-screen:not(.is-active) *{animation-play-state:paused!important}

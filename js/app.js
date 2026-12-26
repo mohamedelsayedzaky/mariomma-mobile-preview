@@ -3,10 +3,14 @@ const $ = (q, root = document) => root.querySelector(q);
 const $$ = (q, root = document) => [...root.querySelectorAll(q)];
 function loadDeferredImages(root) {
   if (!root) return;
-  const images = root.matches?.('img[data-src]') ? [root] : root.querySelectorAll?.('img[data-src]') || [];
+  const selector = 'img[data-src], img[loading="lazy"][src]';
+  const images = root.matches?.(selector) ? [root] : root.querySelectorAll?.(selector) || [];
   images.forEach(image => {
-    image.src = image.dataset.src;
-    image.removeAttribute('data-src');
+    image.loading = 'eager';
+    if (image.dataset.src) {
+      image.src = image.dataset.src;
+      image.removeAttribute('data-src');
+    }
   });
 }
 function openGalaxyGallery(setId) {
@@ -100,7 +104,7 @@ function deferOffscreenImages() {
       if (!entry.isIntersecting) return;
       loadImage(entry.target); observer.unobserve(entry.target);
     });
-  }, { rootMargin: '450px 0px' });
+  }, { rootMargin: matchMedia('(max-width: 820px)').matches ? '120px 0px' : '300px 0px' });
   images.forEach(image => observer.observe(image));
 }
 deferOffscreenImages();
@@ -274,7 +278,6 @@ function celebrate(count) {
 async function begin() {
   if (started || (!previewMode && (!birthdayAt || Date.now() < birthdayAt.getTime()))) return;
   // Start the experience immediately. Optional drag helpers continue loading in the background.
-  void prepareJourneyMotion();
   started = true; document.body.classList.add("journey-open"); $("#countHint").textContent = "الليلة بدأت… خدي وقتك مع كل تفصيلة";
   stopTubesBackground();
   $("#experience").classList.add("is-open", "birthday-active");
@@ -287,7 +290,6 @@ $("#startBtn").addEventListener("click", () => {
   if (birthdayAt && Date.now() >= birthdayAt.getTime()) { begin(); return; }
   if (!startResponseShown) {
     startResponseShown = true; startResponseAt = Date.now(); $("#startResponse").hidden = false; $(".premiere-room").classList.add("has-response");
-    void prepareJourneyMotion();
     return;
   }
   if (Date.now() - startResponseAt < 650) return;
@@ -344,10 +346,9 @@ function prepareFlightScreen() {
   flightScreen.classList.add('is-active');
   if (flightState !== 'met' && flightState !== 'launching') flightState = 'waiting';
   if (!travelerDragInitialized) { setupTravelerDrag(); travelerDragInitialized = true; }
-  void requestBirthday3D();
-  const video = $('.boy-gesture-video'), source = video?.querySelector('source[data-src]');
-  if (source) { source.src = source.dataset.src; source.removeAttribute('data-src'); video.load(); }
-  video?.play().catch(() => {});
+  loadDeferredImages(traveler);
+  void prepareJourneyMotion();
+  $('.boy-gesture-sprite')?.classList.add('is-playing');
 }
 function navigateJourney(name) {
   if (!started) {
@@ -937,7 +938,7 @@ function launchFireworks() {
   portraitObserver.observe($('.portrait-burst-target'));
   const addConfetti=(x,y,color,falling=false)=>confetti.push({x,y,vx:(Math.random()-.5)*2.8,vy:falling?1.7+Math.random()*2.8:-2+Math.random()*4,rot:Math.random()*6,spin:(Math.random()-.5)*.2,life:1,color,w:2+Math.random()*3,h:8+Math.random()*9});
   const explode=(x,y,boost=false,paletteIndex=Math.floor(Math.random()*palettes.length))=>{
-    const palette=palettes[paletteIndex],count=boost?(isSmall?70:108):(isSmall?54:82),phase=Math.random()*.18;
+    const palette=palettes[paletteIndex],count=boost?(isSmall?48:108):(isSmall?36:82),phase=Math.random()*.18;
     flashes.push({x,y,life:1});
     for(let i=0;i<count;i++){
       const angle=(i/count)*Math.PI*2+phase+(Math.random()-.5)*.025;
@@ -946,7 +947,7 @@ function launchFireworks() {
       particles.push({x,y,px:x,py:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.78+Math.random()*.28,decay:.007+Math.random()*.0038,gravity:.018+Math.random()*.018,drag:.985,size:.8+Math.random()*1.8,color,twinkle:i%8===0});
       if(boost&&i%17===0)addConfetti(x,y,palette.colors[i%palette.colors.length]);
     }
-    const cap=isSmall?560:920;if(particles.length>cap)particles.splice(0,particles.length-cap);
+    const cap=isSmall?360:760;if(particles.length>cap)particles.splice(0,particles.length-cap);
   };
   birthdayWelcome.addEventListener('pointerdown',event=>{if(event.isPrimary)tapStart={id:event.pointerId,x:event.clientX,y:event.clientY};},{passive:true});
   birthdayWelcome.addEventListener('pointerup',event=>{
@@ -961,9 +962,9 @@ function launchFireworks() {
   const frame=now=>{
     if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);portraitObserver.disconnect();fireworksLoop=0;return;}
     // Rendering every other display frame keeps the full fireworks stream while halving mobile paint work.
-    if(isSmall&&now-lastRenderAt<32){fireworksLoop=requestAnimationFrame(frame);return;}
+    if(isSmall&&now-lastRenderAt<42){fireworksLoop=requestAnimationFrame(frame);return;}
     lastRenderAt=now;
-    const w=innerWidth,h=innerHeight,dt=lastFrame?Math.min(2,(now-lastFrame)/16.667):1;lastFrame=now;
+    const w=innerWidth,h=innerHeight,dt=lastFrame?Math.min(3,(now-lastFrame)/16.667):1;lastFrame=now;
     const portrait=portraitAt>0,age=portrait?now-portraitAt:0,boost=true,stream=portrait&&age>300;
     ctx.clearRect(0,0,w,h);
     const interval=isSmall?310:220;
@@ -1055,23 +1056,29 @@ async function typeEnvelopeLine(id,text) {
   const target=$('#'+id);
   if(!target)return;
   if(envelopeReducedMotion.matches){target.textContent=text;return;}
-  const paper=$('#birthdayLetterCard');
-  const keepLineVisible=()=>{
-    if(!paper||paper.scrollHeight<=paper.clientHeight)return;
-    const paperBottom=paper.getBoundingClientRect().bottom-26;
-    const lineBottom=target.getBoundingClientRect().bottom;
-    if(lineBottom>paperBottom)paper.scrollTop+=lineBottom-paperBottom;
-  };
+  const paper=$('#birthdayLetterCard'), parts=envelopeGraphemes(text);
+  const node=document.createTextNode('');target.append(node);
   target.classList.add('is-typing');
-  for(const grapheme of envelopeGraphemes(text)){
-    target.append(document.createTextNode(grapheme));
-    keepLineVisible();
-    const pause=/[،؛.!؟…]/u.test(grapheme)?220:35;
-    await envelopePause(pause);
-  }
+  let index=0, next=performance.now(), lastScroll=0;
+  await new Promise(resolve=>{
+    function tick(now){
+      let count=0;
+      while(index<parts.length&&now>=next&&count++<12){
+        const part=parts[index++];node.appendData(part);
+        next+=/[،؛.!؟…]/u.test(part)?180:27;
+      }
+      if(now-lastScroll>140&&paper){
+        lastScroll=now;
+        const bottom=target.getBoundingClientRect().bottom, edge=paper.getBoundingClientRect().bottom-25;
+        if(bottom>edge)paper.scrollTop+=bottom-edge;
+      }
+      if(index===parts.length){resolve();return;}
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
   target.classList.remove('is-typing');
-  keepLineVisible();
-  await envelopePause(220);
+  await envelopePause(160);
 }
 async function finishBirthdayLetterReveal() {
   newEnvelope.classList.add('is-open');
@@ -1103,7 +1110,7 @@ function revealBirthdayLetter() {
 letterRibbon.addEventListener('click',revealBirthdayLetter);
 $('#toFlight').addEventListener('click',()=>{
   if($('#toFlight').disabled)return;
-  birthdayWelcome.classList.add('is-leaving');setTimeout(()=>{birthdayWelcome.classList.remove('is-active','is-leaving');$('#flightScreen').classList.add('is-active');flightState='waiting';void requestBirthday3D();const video=$('.boy-gesture-video'),source=video?.querySelector('source[data-src]');if(source){source.src=source.dataset.src;source.removeAttribute('data-src');video.load();}video?.play().catch(()=>{});$('#flightScreen').scrollIntoView({behavior:'smooth',block:'start'});},420);
+  birthdayWelcome.classList.add('is-leaving');setTimeout(()=>{prepareFlightScreen();$('#flightScreen').scrollIntoView({behavior:'smooth',block:'start'});},420);
 });
 function setCoil(x1,y1,x2,y2,pull=0){
   const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,lift=Math.min(50,14+pull*.13),bend=Math.min(26,len*.07);
@@ -1115,7 +1122,7 @@ function setCoil(x1,y1,x2,y2,pull=0){
 function clearCoil(){springCoil.setAttribute('d','');springCoil.style.strokeWidth='';springCoil.style.opacity='';}
 function centerInScene(el){const r=el.getBoundingClientRect(),s=slingshotScene.getBoundingClientRect();return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};}
 function pullReady(dx,dy){
-  const small=slingshotScene.clientWidth<900,pull=Math.hypot(dx,dy),minimum=small?84:104,minX=small?32:52,minY=small?40:45;
+  const small=slingshotScene.clientWidth<900,pull=Math.hypot(dx,dy),minimum=small?58:104,minX=small?26:52,minY=small?24:45;
   return pull>=minimum&&dx<=-minX&&dy>=minY;
 }
 function updateTether(dx,dy,pull){
@@ -1180,13 +1187,17 @@ function flyTowardBoy(startX=0,startY=0){
   const flyScale=.78;
   const safeCenterY=girlRect.height*flyScale*.79+12;
   const targetCenterY=boyRect.bottom-sceneRect.top-girlRect.height*flyScale/2;
-  const destination={x:boyRect.left-sceneRect.left-girlRect.width*flyScale*.5-10,y:Math.min(sceneRect.height-girlRect.height*flyScale/2-12,Math.max(targetCenterY,safeCenterY))};
+  const half=girlRect.width*flyScale*.5;
+  const boyCenter=boyRect.left-sceneRect.left+boyRect.width/2;
+  const approachRight=boyCenter<sceneRect.width/2;
+  const wanted=approachRight?boyRect.right-sceneRect.left+half+8:boyRect.left-sceneRect.left-half-8;
+  const destination={x:Math.max(half+6,Math.min(sceneRect.width-half-6,wanted)),y:Math.min(sceneRect.height-girlRect.height*flyScale/2-12,Math.max(targetCenterY,safeCenterY))};
   const dx=destination.x-current.x,dy=destination.y-current.y,endX=startX+dx,endY=startY+dy;
   const curve=[{x:startX,y:startY},{x:startX+dx*.22-24,y:startY+dy*.18-34},{x:startX+dx*.67+16,y:startY+dy*.62-26},{x:endX,y:endY}];
   const done=()=>{
     clearCoil();
     const landed=traveler.getBoundingClientRect(),gap=6;
-    const settleX=boyRect.left-gap-landed.right;
+    const settleX=approachRight?Math.max(0,Math.min(boyRect.right+gap-landed.left,sceneRect.right-landed.right)):Math.min(0,Math.max(boyRect.left-gap-landed.right,sceneRect.left-landed.left));
     const settleY=boyRect.bottom-landed.bottom-boyRect.height*.1;
     if(window.gsap) gsap.to(traveler,{x:`+=${settleX}`,y:`+=${settleY}`,duration:.32,ease:'power2.out',onComplete:showArrivalSequence});
     else {
@@ -1253,50 +1264,45 @@ function flyTowardBoy(startX=0,startY=0){
   traveler.classList.remove('is-dragging');clearCoil();
   if(!pullReady(dx,dy)){resetTraveler();return;}
   dragData=null;flyTowardBoy(instance.x,instance.y);
-}function setupTravelerDrag(){
-  if(window.gsap&&window.Draggable){
-    gsap.registerPlugin(Draggable,window.MotionPathPlugin);
-    travelerDrag=Draggable.create(traveler,{type:'x,y',bounds:slingshotScene,dragResistance:.22,allowContextMenu:false,onPress:function(){
-      if(flightState!=='waiting'){this.endDrag();return;}
-      const sceneRect=slingshotScene.getBoundingClientRect(),girlRect=traveler.getBoundingClientRect();
-      const layoutLeft=girlRect.left-sceneRect.left-this.x,layoutTop=girlRect.top-sceneRect.top-this.y;
-      this.applyBounds({minX:-Math.max(76,layoutLeft),maxX:sceneRect.width-layoutLeft-girlRect.width,minY:-layoutTop,maxY:sceneRect.height-layoutTop-girlRect.height+140});
-      resetTravelerLayers();
-      dragData={startX:this.x,startY:this.y,anchor:centerInScene(traveler),ready:false};
-      flightState='dragging';traveler.classList.add('is-dragging');traveler.style.setProperty('--pull-depth','0');
-    },onDrag:function(){
-      if(flightState!=='dragging'||!dragData)return;
-      const dx=this.x-dragData.startX,dy=this.y-dragData.startY,pull=Math.hypot(dx,dy),ready=dx<-58&&dy>50&&pull>122;
-      updateTether(dx,dy,pull);traveler.style.setProperty('--pull-depth',String(Math.min(1,pull/190)));
-      if(ready){
-        traveler.classList.add('is-ready');
-        if(!dragData.ready){dragData.ready=true;gsap.to(springCoil,{opacity:0,duration:.2,ease:'power1.out'});}
-      }else{
-        traveler.classList.remove('is-ready');
-        if(dragData.ready){dragData.ready=false;gsap.to(springCoil,{opacity:1,duration:.16});}
-      }
-    },onRelease:function(){assessTravelerRelease(this);}})[0];
-  }else{
-    let pointer=null;
-    traveler.addEventListener('pointerdown',e=>{
-      if(flightState!=='waiting'||e.button!==0)return;
-      const b=traveler.getBoundingClientRect(),s=slingshotScene.getBoundingClientRect();
-      pointer={id:e.pointerId,x:e.clientX,y:e.clientY,baseLeft:b.left-s.left,baseTop:b.top-s.top,width:b.width,height:b.height,dx:0,dy:0,startX:b.left-s.left+b.width/2,startY:b.top-s.top+b.height/2};
-      dragData={startX:0,startY:0,anchor:{x:pointer.startX,y:pointer.startY},ready:false};flightState='dragging';traveler.setPointerCapture(e.pointerId);traveler.classList.add('is-dragging');e.preventDefault();
-    });
-    traveler.addEventListener('pointermove',e=>{
-      if(!pointer||e.pointerId!==pointer.id)return;
-      const wantedX=e.clientX-pointer.x,wantedY=e.clientY-pointer.y,sceneRect=slingshotScene.getBoundingClientRect();
-      const dx=Math.max(-Math.max(76,pointer.baseLeft),Math.min(sceneRect.width-pointer.baseLeft-pointer.width,wantedX));
-      const dy=Math.max(-pointer.baseTop,Math.min(sceneRect.height-pointer.baseTop-pointer.height+140,wantedY));
-      const pull=Math.hypot(dx,dy),ready=pullReady(dx,dy);pointer.dx=dx;pointer.dy=dy;
-      traveler.style.transform=`translate(${dx}px,${dy}px)`;updateTether(dx,dy,pull);
-      if(ready){traveler.classList.add('is-ready');springCoil.style.opacity='0';}
-      else{traveler.classList.remove('is-ready');springCoil.style.opacity='1';}
-    });
-    traveler.addEventListener('pointerup',e=>{if(!pointer||e.pointerId!==pointer.id)return;const{dx,dy}=pointer;pointer=null;clearCoil();if(pullReady(dx,dy))flyTowardBoy(dx,dy);else resetTraveler();});
-    traveler.addEventListener('pointercancel',()=>{pointer=null;resetTraveler();});
+}
+function setupTravelerDrag(){
+  let pointer=null;
+  function position(x,y){
+    if(window.gsap)gsap.set(traveler,{x,y});
+    else traveler.style.transform='translate('+x+'px,'+y+'px)';
   }
+  function update(e){
+    if(!pointer||e.pointerId!==pointer.id)return;
+    const scene=slingshotScene.getBoundingClientRect();
+    const dx=Math.max(-pointer.left,Math.min(scene.width-pointer.left-pointer.width,e.clientX-pointer.x));
+    const dy=Math.max(-pointer.top,Math.min(scene.height-pointer.top-pointer.height,e.clientY-pointer.y));
+    pointer.dx=dx;pointer.dy=dy;
+    position(dx,dy);
+    updateTether(dx,dy,Math.hypot(dx,dy));
+    const ready=pullReady(dx,dy);
+    traveler.classList.toggle('is-ready',ready);
+    traveler.style.setProperty('--pull-depth',String(Math.min(1,Math.hypot(dx,dy)/190)));
+    springCoil.style.opacity=ready?'0':'1';
+  }
+  traveler.addEventListener('pointerdown',e=>{
+    if(flightState!=='waiting'||!e.isPrimary||e.button!==0)return;
+    const b=traveler.getBoundingClientRect(),r=slingshotScene.getBoundingClientRect();
+    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.left-r.left,top:b.top-r.top,width:b.width,height:b.height,dx:0,dy:0};
+    dragData={anchor:centerInScene(traveler)};
+    flightState='dragging';resetTravelerLayers();
+    traveler.classList.add('is-dragging');
+    traveler.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  traveler.addEventListener('pointermove',update);
+  traveler.addEventListener('pointerup',e=>{
+    if(!pointer||e.pointerId!==pointer.id)return;
+    const {dx,dy}=pointer;pointer=null;dragData=null;clearCoil();
+    traveler.classList.remove('is-dragging','is-ready');
+    if(pullReady(dx,dy))flyTowardBoy(dx,dy);else resetTraveler();
+  });
+  const cancel=()=>{if(!pointer)return;pointer=null;resetTraveler();};
+  traveler.addEventListener('pointercancel',cancel);
+  traveler.addEventListener('lostpointercapture',cancel);
 }
 function launchWithAssist(){if(flightState!=='waiting')return;flyTowardBoy(0,0);}
 traveler.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();launchWithAssist();}});
@@ -2282,6 +2288,8 @@ if ('IntersectionObserver' in window) {
   $$('.claw-move', $('#clawScreen')).forEach(button => {
     const direction = Number(button.dataset.move);
     button.addEventListener('pointerdown', event => { event.preventDefault(); button.setPointerCapture(event.pointerId); startHorizontalMove(direction); });
+    button.addEventListener('click', event => { if(event.detail===0){startHorizontalMove(direction);setTimeout(stopHorizontalMove,150);} });
+    button.addEventListener('contextmenu', event=>event.preventDefault());
     button.addEventListener('pointerup', stopHorizontalMove);
     button.addEventListener('pointercancel', stopHorizontalMove);
     button.addEventListener('lostpointercapture', stopHorizontalMove);
@@ -2716,8 +2724,7 @@ if ('IntersectionObserver' in window) {
     const hearts = [...xoWinHearts.children];
     const place = (heart, distance, fadeAtEnds = false) => {
       const point = xoWinPath.getPointAtLength((distance + length) % length);
-      heart.setAttribute('x', String(point.x));
-      heart.setAttribute('y', String(point.y));
+      heart.setAttribute('transform', 'translate('+point.x+' '+(point.y-2)+')');
       if (fadeAtEnds) heart.style.opacity = String(Math.max(0, Math.min(1, distance / 15, (length - distance) / 15)));
     };
     if (reducedMotion.matches) {
@@ -2747,11 +2754,12 @@ if ('IntersectionObserver' in window) {
     if (xoWinHearts) {
       xoWinHearts.replaceChildren();
       Array.from({ length: 9 }, (_, index) => {
-        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         heart.classList.add('xo-win-heart');
         heart.style.setProperty('--heart-delay', `${index * .12}s`);
-        heart.style.fontSize = '8px';
-        heart.textContent = '♥';
+        const shape=document.createElementNS('http://www.w3.org/2000/svg','path');
+        shape.setAttribute('d','M0 1 C-3 -4 -8 -2 -7 2 C-6 5 -2 8 0 10 C2 8 6 5 7 2 C8 -2 3 -4 0 1Z');
+        heart.append(shape);
         xoWinHearts.append(heart);
       });
       runXoHeartFlow(length);

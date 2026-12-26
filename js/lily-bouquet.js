@@ -1099,7 +1099,7 @@
           // Smooth pointer parallax easing
           pointerX += (targetPointerX - pointerX) * Math.min(1, dt * 6);
           pointerY += (targetPointerY - pointerY) * Math.min(1, dt * 6);
-          const idleSway = pointerDrag?.moved ? bouquetRotation : Math.sin(elapsedTime * 0.42) * 0.018;
+          const idleSway = 0;
           bouquetRotation += (idleSway - bouquetRotation) * Math.min(1, dt * 2.4);
 
           drawBackground(elapsedTime);
@@ -1107,7 +1107,7 @@
 
           drawSparkles(elapsedTime);
           updateAndDrawBursts(dt);
-
+          if(elapsedTime>=12&&burstParticles.length===0){rafId=null;return;}
           rafId = requestAnimationFrame(animate);
         } catch (err) {
           showMessage('حدث خطأ أثناء تشغيل الرسم.', true);
@@ -1118,8 +1118,7 @@
       // Pointer / touch events
       function updatePointer(clientX, clientY) {
         if (!width || !height) return;
-        targetPointerX = (clientX / width - 0.5) * 2;
-        targetPointerY = (clientY / height - 0.5) * 2;
+        targetPointerX = 0; targetPointerY = 0;
       }
 
       let active = false;
@@ -1191,6 +1190,7 @@
         if (!pointerDrag.moved && !canceled) {
           spawnPollenBurst(e.clientX, e.clientY);
           if (reducedMotionMode) drawStaticScene(elapsedTime);
+          else if(!rafId)rafId=requestAnimationFrame(animate);
         }
         pointerDrag = null;
         canvas.closest('.flower-surprise')?.classList.remove('is-dragging');

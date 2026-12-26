@@ -1076,9 +1076,10 @@
       }
 
       // Ultra-fast 60fps animation loop (zero shadowBlur)
+      const mobileFrameQuery = window.matchMedia('(max-width: 700px), (pointer: coarse)');
       function animate(timestamp) {
         try {
-          const mobileFrame = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+          const mobileFrame = mobileFrameQuery.matches;
           if (mobileFrame && lastMobileDraw && timestamp - lastMobileDraw < 32) {
             rafId = requestAnimationFrame(animate);
             return;

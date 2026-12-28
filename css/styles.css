@@ -2063,6 +2063,38 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   .mobile-lite .claw-glass-inner,.mobile-lite .claw-glass-front,
   .mobile-lite .claw-window,.mobile-lite .arcade{box-shadow:none!important}
 }
+@media(max-width:620px),(pointer:coarse){
+  .star,
+  .sky-star,
+  .sky-heart,
+  .marioma-sitting-scene .scene-girl,
+  .marioma-sitting-scene .scene-balloon,
+  .marioma-sitting-scene .scene-gift,
+  .marioma-sitting-scene .scene-teddy,
+  .marioma-sitting-scene .scene-lettering,
+  .marioma-sitting-scene .scene-heart,
+  .marioma-sitting-scene .scene-star,
+  .marioma-sitting-scene .scene-tiny-heart,
+  .claw-screen:before,
+  .claw-screen:after,
+  .cake-dock:before,
+  .cake-dock:after,
+  .arrival-fog i,
+  .console-lights,
+  .claw-bulbs .bulb,
+  .joystick-gold-pulse{
+    animation:none!important;
+  }
+  .claw-joystick-base:after,
+  .claw-joystick-stick{animation:none!important}
+  .claw-screen:before,.claw-screen:after{filter:none!important}
+  .claw-hook,.claw-part-1,.claw-part-2,.claw-part-3,.claw-prize,
+  .traveler-character,.waiting-character,.arrival-picture{
+    will-change:auto;
+  }
+  .claw-prize{backface-visibility:hidden}
+  .birthday-welcome{contain:layout paint}
+}
 .last-birthday-word.is-favorite{color:#f1c8d0;text-shadow:0 0 7px #eeaebe50!important}
 .last-birthday-word.is-personal{color:#ffe1b0;text-shadow:0 0 7px #ffe1b060!important}
 .crossword-victory-art-caption{border:0!important;outline:0!important}

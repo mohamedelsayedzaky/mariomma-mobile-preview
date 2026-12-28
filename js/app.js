@@ -931,6 +931,7 @@ function runRomanticFog(onMidpoint, onComplete = () => {}) {
 }
 function launchFireworks() {
   if (!fireworksCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (fireworksLoop) cancelAnimationFrame(fireworksLoop);
   const ctx=fireworksCanvas.getContext('2d');if(!ctx)return;
   const isSmall=innerWidth<700,rockets=[],particles=[],confetti=[],flashes=[];
   const palettes=[
@@ -939,10 +940,22 @@ function launchFireworks() {
     {core:'#f2fcff',colors:['#83e9ff','#50cde8','#d0f7ff']}
   ];
   let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,lastRenderAt=0,tapStart=null;
-  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1.25:1.5);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1:1.5);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();addEventListener('resize',resize,{passive:true});
   const portraitObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&!portraitAt){portraitAt=performance.now();birthdayWelcome.classList.add('is-portrait-moment');}}, {threshold:.4});
   portraitObserver.observe($('.portrait-burst-target'));
+  let welcomeVisible=true;
+  const welcomeObserver=new IntersectionObserver(entries=>{
+    welcomeVisible=entries[0]?.isIntersecting===true;
+    if(welcomeVisible&&birthdayWelcome.classList.contains('is-active')&&!document.hidden){
+      if(!fireworksLoop)fireworksLoop=requestAnimationFrame(frame);
+    }else if(fireworksLoop){
+      cancelAnimationFrame(fireworksLoop);
+      fireworksLoop=0;
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+    }
+  },{threshold:.05});
+  welcomeObserver.observe(birthdayWelcome);
   const addConfetti=(x,y,color,falling=false)=>confetti.push({x,y,vx:(Math.random()-.5)*2.8,vy:falling?1.7+Math.random()*2.8:-2+Math.random()*4,rot:Math.random()*6,spin:(Math.random()-.5)*.2,life:1,color,w:2+Math.random()*3,h:8+Math.random()*9});
   const explode=(x,y,boost=false,paletteIndex=Math.floor(Math.random()*palettes.length))=>{
     const palette=palettes[paletteIndex],count=boost?(isSmall?48:108):(isSmall?36:82),phase=Math.random()*.18;
@@ -967,7 +980,13 @@ function launchFireworks() {
   },{passive:true});
   birthdayWelcome.addEventListener('pointercancel',()=>{tapStart=null;},{passive:true});
   const frame=now=>{
-    if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);portraitObserver.disconnect();fireworksLoop=0;return;}
+    if(!birthdayWelcome.classList.contains('is-active')||document.hidden||!welcomeVisible){
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      portraitObserver.disconnect();
+      welcomeObserver.disconnect();
+      fireworksLoop=0;
+      return;
+    }
     // Rendering every other display frame keeps the full fireworks stream while halving mobile paint work.
     if(isSmall&&now-lastRenderAt<42){fireworksLoop=requestAnimationFrame(frame);return;}
     lastRenderAt=now;
@@ -1990,7 +2009,9 @@ if ('IntersectionObserver' in window) {
     { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor-mobile.webp" alt="الكرة الذهبية">', ticTacToe: true }
   ];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const timing = { align: 650, descend: 1200, pause: 260, close: 340, tremor: 260, lift: 1750, carry: 1200, chutePause: 300, fall: 480, bounce: 380 };
+  const isMobileMotion = matchMedia('(max-width:700px), (pointer:coarse)').matches;
+  const motionScale = isMobileMotion ? .72 : 1;
+  const timing = Object.fromEntries(Object.entries({ align: 650, descend: 1200, pause: 260, close: 340, tremor: 260, lift: 1750, carry: 1200, chutePause: 300, fall: 480, bounce: 380 }).map(([key,value])=>[key,Math.round(value*motionScale)]));
   const collected = new Set();
   let hookPercent = 50, selected = null, busy = false, pointerId = null, moveDirection = 0, movementFrame = 0, lastMovementTime = 0;
 
@@ -2027,10 +2048,14 @@ if ('IntersectionObserver' in window) {
   }
   function movementTick(now) {
     if (!moveDirection || busy) { movementFrame = 0; lastMovementTime = 0; return; }
+    if (isMobileMotion && lastMovementTime && now - lastMovementTime < 32) {
+      movementFrame=requestAnimationFrame(movementTick);
+      return;
+    }
     if (!lastMovementTime) lastMovementTime = now;
     const dt = Math.min(40, now - lastMovementTime); lastMovementTime = now;
     const width = clawWindow.clientWidth;
-    if (width) setHook(hookPercent + moveDirection * (175 * dt / width / 10), true, true);
+    if (width) setHook(hookPercent + moveDirection * (175 * dt / width / 10), false, true);
     movementFrame = requestAnimationFrame(movementTick);
   }
   function startHorizontalMove(direction) {
@@ -2186,9 +2211,9 @@ if ('IntersectionObserver' in window) {
     toggleControls(true);
     status.textContent = '';
     const targetX = centerX(target);
-    hook.style.transition = `transform ${motionDuration(900)}ms cubic-bezier(.22,.72,.25,1)`;
+    hook.style.transition = `transform ${motionDuration(timing.align)}ms cubic-bezier(.22,.72,.25,1)`;
     setHook(targetX, false);
-    await wait(900);
+    await wait(timing.align);
     hook.style.removeProperty('transition');
     const windowRect = clawWindow.getBoundingClientRect(), targetBeforeDrop = target.getBoundingClientRect();
     const prongRect = part3.getBoundingClientRect();

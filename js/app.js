@@ -926,7 +926,7 @@ function launchFireworks() {
   if (!fireworksCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx=fireworksCanvas.getContext('2d');if(!ctx)return;
   const isSmall=innerWidth<700,rockets=[],particles=[],confetti=[],flashes=[];
-  const frameInterval=1000/30;
+  const frameInterval=isSmall?1000/24:0;
   const palettes=[
     {core:'#fff8e2',colors:['#f6d28a','#e9aa4e','#fff0bd']},
     {core:'#fff3f8',colors:['#ff83b9','#ed4f92','#ffd1e5']},
@@ -981,8 +981,8 @@ function launchFireworks() {
   const frame=now=>{
     if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);stopFireworks();return;}
     if(document.hidden||!heroVisible){fireworksLoop=0;return;}
-    // Cap canvas paints to 30fps so the firework stream stays lively without monopolizing the main thread.
-    if(now-lastRenderAt<frameInterval){fireworksLoop=requestAnimationFrame(frame);return;}
+    // Keep desktop canvas animation uncapped; use a lighter cadence on narrow screens.
+    if(frameInterval&&now-lastRenderAt<frameInterval){fireworksLoop=requestAnimationFrame(frame);return;}
     lastRenderAt=now;
     const w=innerWidth,h=innerHeight,dt=lastFrame?Math.min(3,(now-lastFrame)/16.667):1;lastFrame=now;
     const portrait=portraitAt>0,age=portrait?now-portraitAt:0,boost=true,stream=portrait&&age>300;
@@ -1449,7 +1449,7 @@ function initGalaxy() {
     particles.push({ x: Math.cos(theta) * radius, y: Math.sin(theta) * radius, z: (Math.random() - .5) * (18 + radius * .2), radius, size: Math.random() * 1.65 + .25, phase: Math.random() * Math.PI * 2 });
   }
   let width = 0, height = 0, dpr = 1, rotY = -.26, rotX = .34, zoom = 1, dragging = false, lastX = 0, lastY = 0, visible = true, raf = 0, lastFrame = 0;
-  const frameInterval = 1000 / 30;
+  const frameInterval = matchMedia('(max-width: 700px), (pointer: coarse)').matches ? 1000 / 30 : 0;
   function draw(time) {
     ctx.clearRect(0, 0, width, height);
     if (!width || !height) return;
@@ -1485,7 +1485,7 @@ function initGalaxy() {
     const r = canvas.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.5); width = r.width; height = r.height;
     canvas.width = Math.max(1, Math.round(width * dpr)); canvas.height = Math.max(1, Math.round(height * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(performance.now());
   }
-  function frame(time) { raf = 0; if (!visible || document.hidden) return; if (time - lastFrame < frameInterval) { raf = requestAnimationFrame(frame); return; } lastFrame = time; draw(time); if (!reducedMotion.matches) raf = requestAnimationFrame(frame); }
+  function frame(time) { raf = 0; if (!visible || document.hidden) return; if (frameInterval && time - lastFrame < frameInterval) { raf = requestAnimationFrame(frame); return; } lastFrame = time; draw(time); if (!reducedMotion.matches) raf = requestAnimationFrame(frame); }
   function resume() { if (visible && !document.hidden && !raf && !reducedMotion.matches) raf = requestAnimationFrame(frame); }
   canvas.addEventListener('pointerdown', (event) => { dragging = true; lastX = event.clientX; lastY = event.clientY; canvas.setPointerCapture(event.pointerId); });
   canvas.addEventListener('pointermove', (event) => { if (!dragging) return; rotY += (event.clientX - lastX) * .006; rotX = Math.max(-1.05, Math.min(1.05, rotX + (event.clientY - lastY) * .004)); lastX = event.clientX; lastY = event.clientY; if (reducedMotion.matches) draw(performance.now()); });

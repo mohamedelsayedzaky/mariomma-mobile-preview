@@ -250,7 +250,7 @@
       if(!started){placeCamera();renderer.render(scene,camera);raf=0;return}
       if(reducedMotion&&!warping&&!revealing){placeCamera();renderer.render(scene,camera);raf=0;return}
       raf=requestAnimationFrame(animate);
-      if(now-lastLowPowerRender<33)return;
+      if(isLowPower&&now-lastLowPowerRender<33)return;
       lastLowPowerRender=now;
       const dt=Math.min(clock.getDelta(),.04),elapsed=clock.elapsedTime;
       stars.rotation.y=elapsed*.004;

@@ -1,13 +1,6 @@
 'use strict';
 const $ = (q, root = document) => root.querySelector(q);
 const $$ = (q, root = document) => [...root.querySelectorAll(q)];
-const mobileLiteMode = matchMedia('(max-width: 700px), (pointer: coarse)').matches
-  && (
-    navigator.connection?.saveData
-    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
-    || (navigator.deviceMemory && navigator.deviceMemory <= 4)
-  );
-if (mobileLiteMode) document.documentElement.classList.add('mobile-lite');
 function loadDeferredImages(root) {
   if (!root) return;
   const selector = 'img[data-src], img[loading="lazy"][src]';
@@ -233,7 +226,7 @@ function scheduleTubesBackground() {
   const isMobile = matchMedia('(max-width: 820px)').matches || isIOS;
   // The tubes are decorative and are stopped as soon as the birthday journey starts.
   // Keep mobile's first screen light; load the desktop effect only after its first paint.
-  if (isMobile || navigator.connection?.saveData || mobileLiteMode) return;
+  if (isMobile || navigator.connection?.saveData) return;
   const startWhenIdle = () => {
     const run = () => { if (!document.hidden) initTubesBackground(); };
     if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 7000 });
@@ -1984,10 +1977,10 @@ if ('IntersectionObserver' in window) {
   if (!clawWindow || !hook || !grabButton || !prizeButtons.length) return;
 
   const prizes = [
-    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor-mobile.webp" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
-    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor-mobile.webp" alt="الكرة الذهبية">', secretGift: true },
-    { title: '', copy: '', art: '<img src="assets/ballon-dor-mobile.webp" alt="الكرة الذهبية">', crossword: true },
-    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor-mobile.webp" alt="الكرة الذهبية">', ticTacToe: true }
+    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
+    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', secretGift: true },
+    { title: '', copy: '', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', crossword: true },
+    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', ticTacToe: true }
   ];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const timing = { align: 650, descend: 1200, pause: 260, close: 340, tremor: 260, lift: 1750, carry: 1200, chutePause: 300, fall: 480, bounce: 380 };

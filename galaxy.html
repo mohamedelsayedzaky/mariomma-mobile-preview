@@ -207,7 +207,7 @@
     const ambient=document.querySelector('#ambient-hearts'),glyphs=['💖','💕','✦','💗','✨'];
     for(let i=0;i<13;i++){const el=document.createElement('span');el.className='ambient-heart';el.textContent=glyphs[i%glyphs.length];el.style.left=`${3+Math.random()*94}%`;el.style.fontSize=`${12+Math.random()*12}px`;el.style.animationDuration=`${9+Math.random()*8}s`;el.style.animationDelay=`${-Math.random()*12}s`;el.style.setProperty('--drift',`${(Math.random()-.5)*110}px`);el.style.setProperty('--turn',`${(Math.random()-.5)*55}deg`);ambient.append(el)}
 
-    let started=false,warping=false,revealing=false,revealTime=0,warpTime=0,shotTimer=2.2,raf=0,galleryLastFrame=0,galleryImagesStarted=false;
+    let started=false,warping=false,revealing=false,revealTime=0,warpTime=0,shotTimer=2.2,raf=0,galleryImagesStarted=false;
     const startButtonHandler=()=>{
       if(started)return;started=true;warping=true;revealing=false;warpTime=0;revealTime=0;
       if(!galleryImagesStarted){
@@ -254,10 +254,11 @@
     const clock=new THREE.Clock();
     function ease(t){const x=Math.max(0,Math.min(1,t));return 1-Math.pow(1-x,3)}
     function easeBack(t){const x=Math.max(0,Math.min(1,t)),c1=1.25,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}
+    let galaxyLastFrame=0;
     function animate(){
       const now=performance.now();
-      if(isLowPower&&now-galleryLastFrame<40){raf=requestAnimationFrame(animate);return}
-      galleryLastFrame=now;
+      if(isLowPower&&now-galaxyLastFrame<40){raf=requestAnimationFrame(animate);return}
+      galaxyLastFrame=now;
       raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),elapsed=clock.elapsedTime;
       stars.rotation.y=elapsed*.004;
       shotTimer-=dt;if(shotTimer<=0){launchShootingStar();shotTimer=4+Math.random()*5}
@@ -269,10 +270,6 @@
       for(let i=clickedHearts.length-1;i>=0;i--){const h=clickedHearts[i];h.age+=dt;if(h.age>=h.life){scene.remove(h.sprite);h.sprite.material.dispose();clickedHearts.splice(i,1);continue}h.sprite.position.y+=h.vy*dt;h.sprite.position.x+=h.vx*dt;h.sprite.material.opacity=1-h.age/h.life;const s=.8+Math.sin(h.age/h.life*Math.PI)*.3;h.sprite.scale.set(s,s,1)}
       if(started&&!warping){targetTheta+=reducedMotion?0:dt*.025}orbitTheta+=(targetTheta-orbitTheta)*.055;orbitPhi+=(targetPhi-orbitPhi)*.055;cameraDistance+=(targetDistance-cameraDistance)*.06;placeCamera();renderer.render(scene,camera);
     }
-    document.addEventListener('visibilitychange',()=>{
-      if(document.hidden){cancelAnimationFrame(raf);raf=0}
-      else if(!raf){animate()}
-    });
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){cancelAnimationFrame(raf);raf=0}
       else if(!raf){animate()}

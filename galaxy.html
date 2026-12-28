@@ -83,11 +83,12 @@
     [0,1,2].forEach((index)=>{const image=document.querySelector(`#cover-${['one','two','three'][index]}`);image.src=gallery.images[index];});
 
     const canvas=document.querySelector('#scene-canvas');
-    const isLowPower=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||innerWidth<720;
+    const isSaveData=Boolean(navigator.connection?.saveData);
+    const isLowPower=isSaveData||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||innerWidth<720;
     let isCompact=innerWidth/innerHeight<.8;
     const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:!isLowPower,powerPreference:'low-power'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,isLowPower?1.15:1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,isLowPower?1:1.5));
     renderer.setSize(innerWidth,innerHeight,false);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -106,7 +107,7 @@
     }
     const glowTexture=radialTexture();
 
-    const starCount=isLowPower?680:1500,starPositions=new Float32Array(starCount*3),starColors=new Float32Array(starCount*3);
+    const starCount=isLowPower?420:1500,starPositions=new Float32Array(starCount*3),starColors=new Float32Array(starCount*3);
     for(let i=0;i<starCount;i++){
       const radius=38+Math.random()*112,theta=Math.random()*Math.PI*2,phi=Math.acos(2*Math.random()-1);
       starPositions[i*3]=radius*Math.sin(phi)*Math.cos(theta);starPositions[i*3+1]=radius*Math.cos(phi);starPositions[i*3+2]=radius*Math.sin(phi)*Math.sin(theta);
@@ -117,7 +118,7 @@
 
     const galaxyRoot=new THREE.Group();galaxyRoot.scale.setScalar(isCompact ? .78 : 1);scene.add(galaxyRoot);
     const spiralGroup=new THREE.Group();spiralGroup.scale.setScalar(.001);galaxyRoot.add(spiralGroup);
-    const armCount=4,spiralCount=isLowPower?4800:6800,spiralPos=new Float32Array(spiralCount*3),spiralColor=new Float32Array(spiralCount*3);
+    const armCount=4,spiralCount=isLowPower?3200:6800,spiralPos=new Float32Array(spiralCount*3),spiralColor=new Float32Array(spiralCount*3);
     const palette=[new THREE.Color('#ffd49a'),new THREE.Color('#ff2e93'),new THREE.Color('#7c3aed'),new THREE.Color('#22d3ee')];
     for(let i=0;i<spiralCount;i++){
       const r=Math.pow(Math.random(),.78)*23,arm=i%armCount,angle=arm/armCount*Math.PI*2+r*.42+(Math.random()-.5)*(.35+r*.045);
@@ -127,7 +128,7 @@
     const spiralGeo=new THREE.BufferGeometry();spiralGeo.setAttribute('position',new THREE.BufferAttribute(spiralPos,3));spiralGeo.setAttribute('color',new THREE.BufferAttribute(spiralColor,3));
     const spiralPoints=new THREE.Points(spiralGeo,new THREE.PointsMaterial({size:.26,map:glowTexture,vertexColors:true,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));spiralGroup.add(spiralPoints);
     const core=new THREE.Mesh(new THREE.SphereGeometry(1.45,20,20),new THREE.MeshBasicMaterial({color:0x030107}));spiralGroup.add(core);
-    const diskCount=isLowPower?950:1400,diskPos=new Float32Array(diskCount*3),diskCol=new Float32Array(diskCount*3);
+    const diskCount=isLowPower?600:1400,diskPos=new Float32Array(diskCount*3),diskCol=new Float32Array(diskCount*3);
     for(let i=0;i<diskCount;i++){const a=Math.random()*Math.PI*2,r=1.55+Math.random()*1.55;diskPos[i*3]=Math.cos(a)*r;diskPos[i*3+1]=(Math.random()-.5)*.16;diskPos[i*3+2]=Math.sin(a)*r;const c=new THREE.Color().setHSL(.08+Math.random()*.06,1,.48+Math.random()*.22);diskCol.set([c.r,c.g,c.b],i*3)}
     const diskGeo=new THREE.BufferGeometry();diskGeo.setAttribute('position',new THREE.BufferAttribute(diskPos,3));diskGeo.setAttribute('color',new THREE.BufferAttribute(diskCol,3));
     const disk=new THREE.Points(diskGeo,new THREE.PointsMaterial({size:.24,map:glowTexture,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));spiralGroup.add(disk);
@@ -138,7 +139,7 @@
     for(let i=0;i<beamCount;i++){const t=Math.random(),a=Math.random()*Math.PI*2,r=.15+t*.45+Math.random()*.25;beamPos[i*3]=Math.cos(a)*r;beamPos[i*3+1]=.6+t*5.2;beamPos[i*3+2]=Math.sin(a)*r;const c=new THREE.Color().setHSL(.9+Math.random()*.05,.98,.5+Math.random()*.2);beamColors.set([c.r,c.g,c.b],i*3)}
     const beamGeo=new THREE.BufferGeometry();beamGeo.setAttribute('position',new THREE.BufferAttribute(beamPos,3));beamGeo.setAttribute('color',new THREE.BufferAttribute(beamColors,3));
     heartGroup.add(new THREE.Points(beamGeo,new THREE.PointsMaterial({size:.2,map:glowTexture,vertexColors:true,transparent:true,opacity:.84,blending:THREE.AdditiveBlending,depthWrite:false})));
-    const heartCount=isLowPower?1800:2500,heartPos=new Float32Array(heartCount*3),heartColors=new Float32Array(heartCount*3);
+    const heartCount=isLowPower?1200:2500,heartPos=new Float32Array(heartCount*3),heartColors=new Float32Array(heartCount*3);
     for(let i=0;i<heartCount;i++){
       const t=Math.random()*Math.PI*2,u=Math.random(),x=16*Math.pow(Math.sin(t),3),y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t),z=(Math.random()-.5)*7.5*Math.sin(t*.5+.78),s=.23*Math.pow(u,.22);
       heartPos[i*3]=x*s;heartPos[i*3+1]=y*s+8.6;heartPos[i*3+2]=z*s*.65;
@@ -194,7 +195,7 @@
       sprite.position.set(Math.cos(angle)*radius,1.1+(index%3)*.75,Math.sin(angle)*radius);sprite.scale.set(3.7,3.7,1);sprite.userData={angle,radius,phase:index*1.13,stagger:index*.055,startRadius:2.4,index};orbitGroup.add(sprite);medallions.push(sprite);
     });
 
-    const warpCount=isLowPower?280:620,warpPos=new Float32Array(warpCount*3),warpAngle=new Float32Array(warpCount),warpRadius=new Float32Array(warpCount),warpSpeed=new Float32Array(warpCount);
+    const warpCount=isLowPower?180:620,warpPos=new Float32Array(warpCount*3),warpAngle=new Float32Array(warpCount),warpRadius=new Float32Array(warpCount),warpSpeed=new Float32Array(warpCount);
     for(let i=0;i<warpCount;i++){warpAngle[i]=Math.random()*Math.PI*2;warpRadius[i]=.6+Math.pow(Math.random(),.7)*16;warpSpeed[i]=.7+Math.random()*1.1;warpPos[i*3]=Math.cos(warpAngle[i])*warpRadius[i];warpPos[i*3+1]=Math.sin(warpAngle[i])*warpRadius[i];warpPos[i*3+2]=-65+Math.random()*115}
     const warpGeo=new THREE.BufferGeometry();warpGeo.setAttribute('position',new THREE.BufferAttribute(warpPos,3));
     const warpPoints=new THREE.Points(warpGeo,new THREE.PointsMaterial({size:.28,map:glowTexture,color:0xffd3e7,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(warpPoints);
@@ -209,7 +210,16 @@
     let started=false,warping=false,revealing=false,revealTime=0,warpTime=0,shotTimer=2.2,raf=0,galleryImagesStarted=false;
     const startButtonHandler=()=>{
       if(started)return;started=true;warping=true;revealing=false;warpTime=0;revealTime=0;
-      if(!galleryImagesStarted){galleryImagesStarted=true;gallery.images.forEach((src,index)=>{window.setTimeout(()=>{medalImages[index].src=src},index*90)})}
+      if(!galleryImagesStarted){
+        galleryImagesStarted=true;
+        const firstBatch=gallery.images.slice(0,isLowPower?6:gallery.images.length);
+        firstBatch.forEach((src,index)=>window.setTimeout(()=>{medalImages[index].src=src},index*(isLowPower?180:90)));
+        if(isLowPower){
+          gallery.images.slice(6).forEach((src,index)=>{
+            window.setTimeout(()=>{medalImages[index+6].src=src},1200+index*320);
+          });
+        }
+      }
       spiralGroup.scale.setScalar(.001);heartGroup.scale.setScalar(.001);heartGroup.position.y=-3.2;orbitGroup.visible=false;
       document.body.classList.add('is-awake');startOverlay.classList.add('hidden');
       if(reducedMotion){warping=false;spiralGroup.scale.setScalar(1);heartGroup.scale.setScalar(1);heartGroup.position.y=0;orbitGroup.visible=true;hint.classList.add('visible');setTimeout(()=>hint.classList.remove('visible'),4000)}
@@ -244,7 +254,11 @@
     const clock=new THREE.Clock();
     function ease(t){const x=Math.max(0,Math.min(1,t));return 1-Math.pow(1-x,3)}
     function easeBack(t){const x=Math.max(0,Math.min(1,t)),c1=1.25,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}
+    let galaxyLastFrame=0;
     function animate(){
+      const now=performance.now();
+      if(isLowPower&&now-galaxyLastFrame<40){raf=requestAnimationFrame(animate);return}
+      galaxyLastFrame=now;
       raf=requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),elapsed=clock.elapsedTime;
       stars.rotation.y=elapsed*.004;
       shotTimer-=dt;if(shotTimer<=0){launchShootingStar();shotTimer=4+Math.random()*5}
@@ -256,8 +270,12 @@
       for(let i=clickedHearts.length-1;i>=0;i--){const h=clickedHearts[i];h.age+=dt;if(h.age>=h.life){scene.remove(h.sprite);h.sprite.material.dispose();clickedHearts.splice(i,1);continue}h.sprite.position.y+=h.vy*dt;h.sprite.position.x+=h.vx*dt;h.sprite.material.opacity=1-h.age/h.life;const s=.8+Math.sin(h.age/h.life*Math.PI)*.3;h.sprite.scale.set(s,s,1)}
       if(started&&!warping){targetTheta+=reducedMotion?0:dt*.025}orbitTheta+=(targetTheta-orbitTheta)*.055;orbitPhi+=(targetPhi-orbitPhi)*.055;cameraDistance+=(targetDistance-cameraDistance)*.06;placeCamera();renderer.render(scene,camera);
     }
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){cancelAnimationFrame(raf);raf=0}
+      else if(!raf){animate()}
+    });
     animate();
-    const resize=()=>{const nextCompact=innerWidth/innerHeight<.8;if(nextCompact!==isCompact){const ratio=nextCompact ? 41.5/34 : 34/41.5;targetDistance=THREE.MathUtils.clamp(targetDistance*ratio,13,63);cameraDistance=THREE.MathUtils.clamp(cameraDistance*ratio,13,63);isCompact=nextCompact;galaxyRoot.scale.setScalar(isCompact ? .78 : 1);medallions.forEach((m,i)=>{m.userData.radius=photoRadiusFor(i)});labelItems.forEach(item=>{item.userData.radius=phraseRadius();item.scale.set(phraseWidth(),.88,1)})}camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,isLowPower?1.15:1.5));renderer.setSize(innerWidth,innerHeight,false)};
+    const resize=()=>{const nextCompact=innerWidth/innerHeight<.8;if(nextCompact!==isCompact){const ratio=nextCompact ? 41.5/34 : 34/41.5;targetDistance=THREE.MathUtils.clamp(targetDistance*ratio,13,63);cameraDistance=THREE.MathUtils.clamp(cameraDistance*ratio,13,63);isCompact=nextCompact;galaxyRoot.scale.setScalar(isCompact ? .78 : 1);medallions.forEach((m,i)=>{m.userData.radius=photoRadiusFor(i)});labelItems.forEach(item=>{item.userData.radius=phraseRadius();item.scale.set(phraseWidth(),.88,1)})}camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,isLowPower?1:1.5));renderer.setSize(innerWidth,innerHeight,false)};
     const observer=new ResizeObserver(resize);observer.observe(document.body);window.addEventListener('resize',resize,{passive:true});
     window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);observer.disconnect();renderer.dispose();starGeo.dispose();spiralGeo.dispose();diskGeo.dispose();heartGeo.dispose();beamGeo.dispose();warpGeo.dispose();glowTexture.dispose()},{once:true});
   </script>

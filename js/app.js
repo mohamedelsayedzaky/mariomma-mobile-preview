@@ -25,7 +25,7 @@ function openGalaxyGallery(setId) {
     document.body.append(overlay);
     overlay.querySelector('.galaxy-close').addEventListener('click', closeGalaxyGallery);
   }
-  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-4`;
+  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-5`;
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('galaxy-open');
@@ -83,7 +83,7 @@ function prepareJourneyMotion() {
 }
 function seedStars() {
   const field = $("#stars");
-  const starCount = matchMedia('(max-width: 620px)').matches ? 24 : matchMedia('(max-width: 1024px)').matches ? 34 : 48;
+  const starCount = matchMedia('(max-width: 620px)').matches ? 14 : matchMedia('(max-width: 1024px)').matches ? 22 : 48;
   for (let i = 0; i < starCount; i += 1) {
     const star = document.createElement("i"); star.className = "star";
     star.style.left = Math.random() * 100 + "%"; star.style.top = Math.random() * 100 + "%";
@@ -421,36 +421,46 @@ window.addEventListener('scroll', () => {
     }
   });
 }, { passive:true });
+const rollIndices = new WeakMap();
 function setCountdownDigits(element, value) {
   const digits = [...value].map(Number);
-  let strips = [...element.querySelectorAll('.count-roll-strip')];
+  const strips = [...element.querySelectorAll('.count-roll-strip')];
+  // Literal transform (not a CSS variable) keeps the digit roll on the compositor thread.
+  const placeStrip = (strip, index) => { strip.style.transform = `translateY(${-index}em)`; };
   if (!element.dataset.rollReady) {
+    const indices = [];
     element.replaceChildren();
-    digits.forEach((digit) => {
+    digits.forEach((digit, position) => {
       const window = document.createElement('span'); window.className = 'count-digit-window';
       const strip = document.createElement('span'); strip.className = 'count-roll-strip';
       for (let i = 0; i < 21; i += 1) { const item = document.createElement('i'); item.textContent = String(i % 10); strip.append(item); }
-      strip.style.setProperty('--digit-index', String(10 + digit)); window.append(strip); element.append(window);
+      indices[position] = 10 + digit;
+      placeStrip(strip, indices[position]); window.append(strip); element.append(window);
     });
+    rollIndices.set(element, indices);
     element.dataset.previousValue = value; element.dataset.rollReady = 'true'; element.setAttribute('aria-label', value); return;
   }
   const previous = [...element.dataset.previousValue].map(Number);
+  const indices = rollIndices.get(element) || previous.map((digit) => 10 + digit);
   strips.forEach((strip, index) => {
     let step = digits[index] - previous[index];
     if (step > 5) step -= 10;
     if (step < -5) step += 10;
     if (!step) return;
-    let current = Number(strip.style.getPropertyValue('--digit-index'));
+    let current = indices[index];
     if (current + step < 2 || current + step > 18) {
       strip.style.transition = 'none';
       current = 10 + previous[index];
-      strip.style.setProperty('--digit-index', String(current));
+      placeStrip(strip, current);
       void strip.offsetHeight;
       strip.style.removeProperty('transition');
     }
-    strip.style.setProperty('--digit-index', String(current + step));
+    current += step; indices[index] = current;
+    placeStrip(strip, current);
   });
-  element.dataset.previousValue = value; element.setAttribute('aria-label', value);
+  rollIndices.set(element, indices);
+  // Only touch attributes when the value changes: re-setting them invalidates the cell and repaints the rolling strips.
+  if (element.dataset.previousValue !== value) { element.dataset.previousValue = value; element.setAttribute('aria-label', value); }
 }function countdownColor(progress) {
   const stops = [[157, 188, 190], [209, 190, 143], [210, 151, 133]];
   const amount = Math.max(0, Math.min(1, (1 - progress) * 1.45));
@@ -478,17 +488,22 @@ function updateHourglass(remaining) {
   const bottomY = 104 - bottomDepth;
   const bottomInset = bottomDepth * (19 / 39);
   const bottomLeft = 50 - bottomInset, bottomRight = 50 + bottomInset;
-  $("#hourglassTopSand").setAttribute("d", "M28 16H72L" + rightX.toFixed(2) + " " + topY.toFixed(2) + "L" + leftX.toFixed(2) + " " + topY.toFixed(2) + "Z");
-  $("#hourglassBottomSand").setAttribute("d", "M28 104H72L" + bottomRight.toFixed(2) + " " + bottomY.toFixed(2) + "L" + bottomLeft.toFixed(2) + " " + bottomY.toFixed(2) + "Z");
+  const topPath = "M28 16H72L" + rightX.toFixed(2) + " " + topY.toFixed(2) + "L" + leftX.toFixed(2) + " " + topY.toFixed(2) + "Z";
+  const bottomPath = "M28 104H72L" + bottomRight.toFixed(2) + " " + bottomY.toFixed(2) + "L" + bottomLeft.toFixed(2) + " " + bottomY.toFixed(2) + "Z";
+  const topSand = $("#hourglassTopSand"), bottomSand = $("#hourglassBottomSand");
+  if (topSand.getAttribute("d") !== topPath) topSand.setAttribute("d", topPath);
+  if (bottomSand.getAttribute("d") !== bottomPath) bottomSand.setAttribute("d", bottomPath);
   const isRunning = Date.now() >= hourglassStartsAt.getTime() && remaining > 0;
   $("#hourglass").classList.toggle("is-running", isRunning);
-  $("#hourglass").setAttribute("aria-label", fraction <= 0 ? "الساعة الرملية فرغت، وصل يوم الميلاد" : "الرمل المتبقي حتى عيد الميلاد");
+  const hourglassLabel = fraction <= 0 ? "الساعة الرملية فرغت، وصل يوم الميلاد" : "الرمل المتبقي حتى عيد الميلاد";
+  if ($("#hourglass").getAttribute("aria-label") !== hourglassLabel) $("#hourglass").setAttribute("aria-label", hourglassLabel);
 }
 function tick() {
   if (!birthdayAt) { $("#countHint").textContent = "حدّدي موعد عيد الميلاد قبل الإطلاق"; return; }
-  if (!started) $("#countHint").textContent = previewMode ? "وضع المعاينة مفتوح — زر البداية يفتح الرحلة" : "الرسالة هتفتح مع أول دقيقة من يومها";
+  if (!started) { const countHint = $("#countHint"), hintText = previewMode ? "وضع المعاينة مفتوح — زر البداية يفتح الرحلة" : "الرسالة هتفتح مع أول دقيقة من يومها"; if (countHint.textContent !== hintText) countHint.textContent = hintText; }
   const remaining = birthdayAt.getTime() - Date.now();
-  updateHourglass(Math.max(0, remaining));
+  const heroHidden = document.body.classList.contains("journey-open");
+  if (!heroHidden) updateHourglass(Math.max(0, remaining));
   if (remaining <= 0) {
     const countdown = $(".countdown");
     if (!countdown.classList.contains("is-birthday")) {
@@ -509,7 +524,8 @@ function tick() {
   const totalSeconds = Math.max(0, Math.ceil(remaining / 1000));
   const values = [Math.floor(totalSeconds / 86400), Math.floor(totalSeconds / 3600) % 24, Math.floor(totalSeconds / 60) % 60, totalSeconds % 60];
   const ids = ["dd", "hh", "mm", "ss"], palette = ["#f1e7d1", "#e4b94e", "#f1e7d1", "#e4b94e"];
-  ids.forEach((id, i) => { const node = $("#" + id); node.closest(".count-cell").style.setProperty("--count-color", palette[i]); setCountdownDigits(node, String(values[i]).padStart(2, "0")); });
+  if (heroHidden) return;
+  ids.forEach((id, i) => { const node = $("#" + id), cell = node.closest(".count-cell"); if (cell.style.getPropertyValue("--count-color") !== palette[i]) { cell.style.setProperty("--count-color", palette[i]); node.style.transition = "none"; void node.offsetHeight; node.style.removeProperty("transition"); } setCountdownDigits(node, String(values[i]).padStart(2, "0")); });
 }
 function scheduleTick() { tick(); setTimeout(scheduleTick, 1000 - (Date.now() % 1000)); }
 scheduleTick();
@@ -2000,10 +2016,10 @@ if ('IntersectionObserver' in window) {
   if (!clawWindow || !hook || !grabButton || !prizeButtons.length) return;
 
   const prizes = [
-    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor-preview.png" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
-    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor-preview.png" alt="الكرة الذهبية">', secretGift: true },
-    { title: '', copy: '', art: '<img src="assets/ballon-dor-preview.png" alt="الكرة الذهبية">', crossword: true },
-    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor-preview.png" alt="الكرة الذهبية">', ticTacToe: true }
+    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
+    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', secretGift: true },
+    { title: '', copy: '', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', crossword: true },
+    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', ticTacToe: true }
   ];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const timing = { align: 650, descend: 1200, pause: 260, close: 340, tremor: 260, lift: 1750, carry: 1200, chutePause: 300, fall: 480, bounce: 380 };

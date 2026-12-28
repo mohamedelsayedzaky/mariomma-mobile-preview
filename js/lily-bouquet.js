@@ -29,6 +29,7 @@
       let width = 0;
       let height = 0;
       let dpr = 1;
+      const mobileCanvasQuery = window.matchMedia('(max-width: 700px), (pointer: coarse)');
 
       // Animation timeline (in seconds)
       let elapsedTime = 0;
@@ -704,7 +705,7 @@
         try {
           width = window.innerWidth || document.documentElement.clientWidth || 800;
           height = window.innerHeight || document.documentElement.clientHeight || 600;
-          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          dpr = Math.min(window.devicePixelRatio || 1, mobileCanvasQuery.matches ? 1.35 : 2);
 
           canvas.width = Math.floor(width * dpr);
           canvas.height = Math.floor(height * dpr);
@@ -1076,7 +1077,7 @@
       }
 
       // Ultra-fast 60fps animation loop (zero shadowBlur)
-      const mobileFrameQuery = window.matchMedia('(max-width: 700px), (pointer: coarse)');
+      const mobileFrameQuery = mobileCanvasQuery;
       function animate(timestamp) {
         try {
           const mobileFrame = mobileFrameQuery.matches;

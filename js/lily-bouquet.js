@@ -705,7 +705,7 @@
           width = window.innerWidth || document.documentElement.clientWidth || 800;
           height = window.innerHeight || document.documentElement.clientHeight || 600;
           const mobileCanvas = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-          dpr = Math.min(window.devicePixelRatio || 1, mobileCanvas ? 1 : 1.5);
+          dpr = Math.min(window.devicePixelRatio || 1, mobileCanvas ? 0.85 : 1.5);
 
           canvas.width = Math.floor(width * dpr);
           canvas.height = Math.floor(height * dpr);
@@ -1147,7 +1147,8 @@
         targetBouquetYaw = 0;
         bouquetYawCos = 1;
         bouquetYawSin = 0;
-        reducedMotionMode = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        reducedMotionMode = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          || document.documentElement.classList.contains('mobile-lite');
         if (reducedMotionMode) {
           elapsedTime = 12;
           active = true;

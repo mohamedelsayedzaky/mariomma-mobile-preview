@@ -2041,6 +2041,28 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .last-birthday-message,.last-birthday-prefix,.last-birthday-prefix>span,.last-birthday-word-wrap,.last-birthday-word,.crossword-victory-art-caption{background:transparent!important;background-color:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
 .last-birthday-word{padding:0!important;border:0!important;text-shadow:0 0 7px #e0bd6940!important}
 .last-birthday-word.is-bright{color:#ffe9a9;text-shadow:0 0 7px #f3d27765!important}
+@media(max-width:620px),(pointer:coarse){
+  .ambient .grain,.ambient .glow,.grain,.glow{display:none!important}
+  .topbar,.claw-reward,.claw-reward-card,.journey-dock,.last-page-form,
+  #galaxyOverlay .galaxy-close,.flower-surprise-close,.flower-surprise-restart,
+  .crossword-close,.crossword-replay,.crossword-win-burst{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .topbar{background:#101719ed!important}
+  .marioma-sitting-scene .scene-girl{animation:none!important}
+  .birthday-welcome,.birthday-welcome *,.premiere-room,.premiere-room *{filter:none!important}
+  .sky-star,.sky-heart,.welcome-sitting .scene-heart,.welcome-sitting .scene-tiny-heart{animation-duration:20s!important}
+  .claw-bulbs,.heart-hub svg,.slot-box b svg,.xo-win-heart{filter:none!important}
+  .claw-reward{background:#06131ef2!important}
+  .mobile-lite .premium-effect,.mobile-lite .aurora,.mobile-lite .sky-dust,
+  .mobile-lite .welcome-haze,.mobile-lite .letter-frame-hearts{display:none!important}
+  .mobile-lite *{text-shadow:none!important;box-shadow:none!important}
+  .mobile-lite .topbar,.mobile-lite .claw-reward-card,.mobile-lite .last-page-form,
+  .mobile-lite .glass-card{background:#101719!important}
+  .mobile-lite .ambient{background:#101719!important}
+  .mobile-lite .particle-effect,.mobile-lite .fireworks-canvas,
+  .mobile-lite .boy-gesture-video{display:none!important}
+  .mobile-lite .claw-glass-inner,.mobile-lite .claw-glass-front,
+  .mobile-lite .claw-window,.mobile-lite .arcade{box-shadow:none!important}
+}
 .last-birthday-word.is-favorite{color:#f1c8d0;text-shadow:0 0 7px #eeaebe50!important}
 .last-birthday-word.is-personal{color:#ffe1b0;text-shadow:0 0 7px #ffe1b060!important}
 .crossword-victory-art-caption{border:0!important;outline:0!important}

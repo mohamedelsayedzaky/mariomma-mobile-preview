@@ -25,7 +25,7 @@ function openGalaxyGallery(setId) {
     document.body.append(overlay);
     overlay.querySelector('.galaxy-close').addEventListener('click', closeGalaxyGallery);
   }
-  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-3`;
+  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-4`;
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('galaxy-open');
@@ -83,7 +83,7 @@ function prepareJourneyMotion() {
 }
 function seedStars() {
   const field = $("#stars");
-  const starCount = matchMedia('(max-width: 620px)').matches ? 48 : matchMedia('(max-width: 1024px)').matches ? 76 : 108;
+  const starCount = matchMedia('(max-width: 620px)').matches ? 24 : matchMedia('(max-width: 1024px)').matches ? 34 : 48;
   for (let i = 0; i < starCount; i += 1) {
     const star = document.createElement("i"); star.className = "star";
     star.style.left = Math.random() * 100 + "%"; star.style.top = Math.random() * 100 + "%";
@@ -926,13 +926,14 @@ function launchFireworks() {
   if (!fireworksCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx=fireworksCanvas.getContext('2d');if(!ctx)return;
   const isSmall=innerWidth<700,rockets=[],particles=[],confetti=[],flashes=[];
+  const frameInterval=1000/30;
   const palettes=[
     {core:'#fff8e2',colors:['#f6d28a','#e9aa4e','#fff0bd']},
     {core:'#fff3f8',colors:['#ff83b9','#ed4f92','#ffd1e5']},
     {core:'#f2fcff',colors:['#83e9ff','#50cde8','#d0f7ff']}
   ];
   let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,lastRenderAt=0,tapStart=null,heroVisible=false;
-  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1:1.35);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1:1.15);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();addEventListener('resize',resize,{passive:true});
   const portraitObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&!portraitAt){portraitAt=performance.now();birthdayWelcome.classList.add('is-portrait-moment');}}, {threshold:.4});
   portraitObserver.observe($('.portrait-burst-target'));
@@ -953,7 +954,7 @@ function launchFireworks() {
   };
   const addConfetti=(x,y,color,falling=false)=>confetti.push({x,y,vx:(Math.random()-.5)*2.8,vy:falling?1.7+Math.random()*2.8:-2+Math.random()*4,rot:Math.random()*6,spin:(Math.random()-.5)*.2,life:1,color,w:2+Math.random()*3,h:8+Math.random()*9});
   const explode=(x,y,boost=false,paletteIndex=Math.floor(Math.random()*palettes.length))=>{
-    const palette=palettes[paletteIndex],count=boost?(isSmall?34:108):(isSmall?26:82),phase=Math.random()*.18;
+    const palette=palettes[paletteIndex],count=boost?(isSmall?20:42):(isSmall?16:32),phase=Math.random()*.18;
     flashes.push({x,y,life:1});
     for(let i=0;i<count;i++){
       const angle=(i/count)*Math.PI*2+phase+(Math.random()-.5)*.025;
@@ -962,7 +963,7 @@ function launchFireworks() {
       particles.push({x,y,px:x,py:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.78+Math.random()*.28,decay:.007+Math.random()*.0038,gravity:.018+Math.random()*.018,drag:.985,size:.8+Math.random()*1.8,color,twinkle:i%8===0});
       if(boost&&i%17===0)addConfetti(x,y,palette.colors[i%palette.colors.length]);
     }
-    const cap=isSmall?240:760;if(particles.length>cap)particles.splice(0,particles.length-cap);
+    const cap=isSmall?180:360;if(particles.length>cap)particles.splice(0,particles.length-cap);
   };
   const onFireworksPointerDown=event=>{if(event.isPrimary)tapStart={id:event.pointerId,x:event.clientX,y:event.clientY};};
   const onFireworksPointerUp=event=>{
@@ -980,13 +981,13 @@ function launchFireworks() {
   const frame=now=>{
     if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);stopFireworks();return;}
     if(document.hidden||!heroVisible){fireworksLoop=0;return;}
-    // Rendering every other display frame keeps the full fireworks stream while halving mobile paint work.
-    if(isSmall&&now-lastRenderAt<42){fireworksLoop=requestAnimationFrame(frame);return;}
+    // Cap canvas paints to 30fps so the firework stream stays lively without monopolizing the main thread.
+    if(now-lastRenderAt<frameInterval){fireworksLoop=requestAnimationFrame(frame);return;}
     lastRenderAt=now;
     const w=innerWidth,h=innerHeight,dt=lastFrame?Math.min(3,(now-lastFrame)/16.667):1;lastFrame=now;
     const portrait=portraitAt>0,age=portrait?now-portraitAt:0,boost=true,stream=portrait&&age>300;
     ctx.clearRect(0,0,w,h);
-    const interval=isSmall?310:220;
+    const interval=isSmall?420:340;
     if(now-lastLaunch>interval&&rockets.length<(isSmall?10:14)){
       lastLaunch=now;
       const sides=[w*(.08+Math.random()*.32),w*(.6+Math.random()*.32)];
@@ -1031,7 +1032,7 @@ function launchFireworks() {
       if(batch.twinkles.length){ctx.globalAlpha=(batch.bin+1)/4*.58;ctx.lineWidth=.7;ctx.beginPath();for(let j=0;j<batch.twinkles.length;j+=3){const x=batch.twinkles[j],y=batch.twinkles[j+1],s=batch.twinkles[j+2];ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s);}ctx.stroke();}
     }
     ctx.restore();
-    if(stream&&now>confettiEnd){confettiEnd=now+(isSmall?90:65);addConfetti(Math.random()*w,-16,['#83e9ff','#ff83b9','#f6d28a','#fff4df'][Math.floor(Math.random()*4)],true);}
+    if(stream&&now>confettiEnd&&confetti.length<(isSmall?20:44)){confettiEnd=now+(isSmall?260:220);addConfetti(Math.random()*w,-16,['#83e9ff','#ff83b9','#f6d28a','#fff4df'][Math.floor(Math.random()*4)],true);}
     const confettiBatches=new Map();for(let i=confetti.length-1;i>=0;i--){const p=confetti[i];p.x+=(p.vx+Math.sin(now/550+p.rot)*.45)*dt;p.y+=p.vy*dt;p.rot+=p.spin*dt;p.life-=p.y>h+24?.04*dt:.001*dt;if(p.life>0){const bin=Math.min(8,Math.ceil(p.life*8)),key=p.color+':'+bin;let cb=confettiBatches.get(key);if(!cb){cb={color:p.color,alpha:bin/8,pieces:[]};confettiBatches.set(key,cb);}cb.pieces.push(p);}if(p.life<=0)confetti.splice(i,1);}for(const cb of confettiBatches.values()){ctx.globalAlpha=cb.alpha;ctx.fillStyle=cb.color;ctx.beginPath();for(const p of cb.pieces){const c=Math.cos(p.rot),s=Math.sin(p.rot),hw=p.w/2,hh=p.h/2;ctx.moveTo(p.x-c*hw+s*hh,p.y-s*hw-c*hh);ctx.lineTo(p.x+c*hw+s*hh,p.y+s*hw-c*hh);ctx.lineTo(p.x+c*hw-s*hh,p.y+s*hw+c*hh);ctx.lineTo(p.x-c*hw-s*hh,p.y-s*hw+c*hh);ctx.closePath();}ctx.fill();}
     ctx.globalAlpha=1;fireworksLoop=requestAnimationFrame(frame);
   };
@@ -1439,14 +1440,16 @@ function initGalaxy() {
   if (!ctx) return;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const particles = [];
-  for (let i = 0; i < 2900; i += 1) {
+  const particleCount = matchMedia('(max-width: 700px), (pointer: coarse)').matches ? 1250 : 1900;
+  for (let i = 0; i < particleCount; i += 1) {
     const arm = Math.floor(Math.random() * 4);
     const radius = Math.pow(Math.random(), .63) * 360;
     const spread = (Math.random() - .5) * (.1 + radius * .00125);
     const theta = arm * Math.PI / 2 + radius * .011 + spread;
     particles.push({ x: Math.cos(theta) * radius, y: Math.sin(theta) * radius, z: (Math.random() - .5) * (18 + radius * .2), radius, size: Math.random() * 1.65 + .25, phase: Math.random() * Math.PI * 2 });
   }
-  let width = 0, height = 0, dpr = 1, rotY = -.26, rotX = .34, zoom = 1, dragging = false, lastX = 0, lastY = 0, visible = true, raf = 0;
+  let width = 0, height = 0, dpr = 1, rotY = -.26, rotX = .34, zoom = 1, dragging = false, lastX = 0, lastY = 0, visible = true, raf = 0, lastFrame = 0;
+  const frameInterval = 1000 / 30;
   function draw(time) {
     ctx.clearRect(0, 0, width, height);
     if (!width || !height) return;
@@ -1482,7 +1485,7 @@ function initGalaxy() {
     const r = canvas.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 1.5); width = r.width; height = r.height;
     canvas.width = Math.max(1, Math.round(width * dpr)); canvas.height = Math.max(1, Math.round(height * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(performance.now());
   }
-  function frame(time) { raf = 0; if (!visible || document.hidden) return; draw(time); if (!reducedMotion.matches) raf = requestAnimationFrame(frame); }
+  function frame(time) { raf = 0; if (!visible || document.hidden) return; if (time - lastFrame < frameInterval) { raf = requestAnimationFrame(frame); return; } lastFrame = time; draw(time); if (!reducedMotion.matches) raf = requestAnimationFrame(frame); }
   function resume() { if (visible && !document.hidden && !raf && !reducedMotion.matches) raf = requestAnimationFrame(frame); }
   canvas.addEventListener('pointerdown', (event) => { dragging = true; lastX = event.clientX; lastY = event.clientY; canvas.setPointerCapture(event.pointerId); });
   canvas.addEventListener('pointermove', (event) => { if (!dragging) return; rotY += (event.clientX - lastX) * .006; rotX = Math.max(-1.05, Math.min(1.05, rotX + (event.clientY - lastY) * .004)); lastX = event.clientX; lastY = event.clientY; if (reducedMotion.matches) draw(performance.now()); });

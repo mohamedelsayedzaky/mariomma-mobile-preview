@@ -209,10 +209,11 @@
     let started=false,warping=false,revealing=false,revealTime=0,warpTime=0,shotTimer=2.2,raf=0,galleryImagesStarted=false;
     const startButtonHandler=()=>{
       if(started)return;started=true;warping=true;revealing=false;warpTime=0;revealTime=0;
-      if(!galleryImagesStarted){galleryImagesStarted=true;gallery.images.forEach((src,index)=>{window.setTimeout(()=>{medalImages[index].src=src},index*90)})}
+      if(!galleryImagesStarted){galleryImagesStarted=true;gallery.images.forEach((src,index)=>{window.setTimeout(()=>{medalImages[index].src=src},index*260)})}
       spiralGroup.scale.setScalar(.001);heartGroup.scale.setScalar(.001);heartGroup.position.y=-3.2;orbitGroup.visible=false;
       document.body.classList.add('is-awake');startOverlay.classList.add('hidden');
-      if(reducedMotion){warping=false;spiralGroup.scale.setScalar(1);heartGroup.scale.setScalar(1);heartGroup.position.y=0;orbitGroup.visible=true;hint.classList.add('visible');setTimeout(()=>hint.classList.remove('visible'),4000)}
+      if(reducedMotion){warping=false;spiralGroup.scale.setScalar(1);heartGroup.scale.setScalar(1);heartGroup.position.y=0;orbitGroup.visible=true;hint.classList.add('visible');setTimeout(()=>hint.classList.remove('visible'),4000);raf=requestAnimationFrame(animate)}
+      else if(!raf)raf=requestAnimationFrame(animate);
     };
     startButton.addEventListener('click',startButtonHandler);
 
@@ -246,8 +247,10 @@
     function easeBack(t){const x=Math.max(0,Math.min(1,t)),c1=1.25,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}
     let lastLowPowerRender=0;
     function animate(now){
+      if(!started){placeCamera();renderer.render(scene,camera);raf=0;return}
+      if(reducedMotion&&!warping&&!revealing){placeCamera();renderer.render(scene,camera);raf=0;return}
       raf=requestAnimationFrame(animate);
-      if(isLowPower&&now-lastLowPowerRender<33)return;
+      if(now-lastLowPowerRender<33)return;
       lastLowPowerRender=now;
       const dt=Math.min(clock.getDelta(),.04),elapsed=clock.elapsedTime;
       stars.rotation.y=elapsed*.004;

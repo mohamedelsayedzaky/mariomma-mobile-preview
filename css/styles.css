@@ -1792,7 +1792,7 @@ body :is(button,button *) {
 .xo-win-art{border:0;border-radius:19px;box-shadow:none;filter:drop-shadow(0 9px 20px #5c1a1428);overflow:hidden}
 .xo-surprise{--xo-win:var(--xo-ink)}
 .xo-win-line #xoWinPath{stroke:var(--xo-ink);stroke-width:8;filter:drop-shadow(0 0 4px #5c1a144d) drop-shadow(0 0 11px #5c1a1428)}
-.xo-win-heart{fill:#edc95d;stroke:none;filter:drop-shadow(0 0 2px #d5a83c);font:700 8px/1 sans-serif;text-anchor:middle;dominant-baseline:central;transform-box:fill-box;transform-origin:center;animation:xo-gold-heart 1.65s ease-in-out var(--heart-delay) infinite alternate}
+.xo-win-heart{fill:#edc95d;stroke:none;filter:drop-shadow(0 0 2px #d5a83c) drop-shadow(0 0 5px #d5a83c66);animation:xo-gold-heart 1.65s ease-in-out var(--heart-delay) infinite alternate}
 @keyframes xo-gold-heart{to{opacity:.72}}
 @media(max-width:620px){.crossword-first-o{top:max(64px,calc(env(safe-area-inset-top) + 48px));left:max(9px,env(safe-area-inset-left));width:min(240px,58vw);gap:6px}.crossword-first-o img{flex-basis:clamp(62px,18vw,92px);width:clamp(62px,18vw,92px);height:clamp(62px,18vw,92px)}.crossword-first-o span{font-size:clamp(10px,2.7vw,12px)}.crossword-win-burst{top:max(64px,calc(env(safe-area-inset-top) + 48px));left:max(9px,env(safe-area-inset-left));width:min(240px,58vw);flex-direction:row;gap:6px;padding:0}.crossword-win-burst img{width:clamp(65px,19vw,96px);max-height:clamp(65px,19vw,96px)}.crossword-win-burst span{font-size:clamp(13px,3.3vw,17px)}.cake-dock #blowBtn{top:12px}.crossword-board{width:min(92vw,55svh);max-height:33svh}.crossword-victory-art{max-height:18svh}.xo-win-art{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.crossword-first-o,.crossword-win-burst{transition:none}.xo-win-heart{animation:none}}
@@ -2321,6 +2321,24 @@ body.envelope-scene-active .fireworks-caption{display:none!important}
 #flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .waiting-character{top:3%!important;height:clamp(140px,51svh,245px)!important;width:auto!important}
 #flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{bottom:8%!important;height:clamp(150px,52svh,252px)!important;width:auto!important}
 }
-@media(prefers-reduced-motion:reduce){.boy-gesture-sprite.is-playing{animation:none;background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.boy-gesture-sprite.is-playing{animation-duration:8s}}
 
 .birthday-screen:not(.is-active) *{animation-play-state:paused!important}
+
+@media(max-width:620px){
+  #flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{left:auto!important;right:6%!important;bottom:7%!important;width:clamp(184px,52vw,218px)!important;max-height:41svh}
+}
+@media(max-width:390px){
+  #flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{right:5%!important;width:clamp(176px,51vw,198px)!important;max-height:39svh}
+}
+
+/* Mobile Safari: keep Arabic runs isolated, and keep small game controls on the gold palette. */
+.letter-copy[dir="rtl"] .letter-greeting,
+.letter-copy[dir="rtl"] .letter-praise,
+.letter-copy[dir="rtl"] .letter-queen-line,
+.letter-copy[dir="rtl"] .letter-paragraph,
+.letter-copy[dir="rtl"] .letter-signoff{direction:rtl;unicode-bidi:isolate;text-align:center}
+.claw-move{color:#f4dc91!important}
+.claw-move svg{stroke:#f4dc91!important}
+.heart-hub svg path,.slot-box b svg path{fill:#f0cf8c!important;stroke:none!important}
+.boy-gesture-sprite{background-color:transparent!important;mix-blend-mode:normal}

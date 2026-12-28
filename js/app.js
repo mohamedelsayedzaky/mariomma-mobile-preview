@@ -931,14 +931,20 @@ function launchFireworks() {
     {core:'#fff3f8',colors:['#ff83b9','#ed4f92','#ffd1e5']},
     {core:'#f2fcff',colors:['#83e9ff','#50cde8','#d0f7ff']}
   ];
-  let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,lastRenderAt=0,tapStart=null;
-  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1.25:1.5);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+  let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,lastRenderAt=0,tapStart=null,heroVisible=false;
+  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,isSmall?1:1.35);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();addEventListener('resize',resize,{passive:true});
   const portraitObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&!portraitAt){portraitAt=performance.now();birthdayWelcome.classList.add('is-portrait-moment');}}, {threshold:.4});
   portraitObserver.observe($('.portrait-burst-target'));
+  const heroObserver=new IntersectionObserver(entries=>{
+    heroVisible=entries.some(entry=>entry.isIntersecting);
+    if(heroVisible&&birthdayWelcome.classList.contains('is-active')&&!document.hidden&&!fireworksLoop){lastFrame=0;fireworksLoop=requestAnimationFrame(frame);}
+    else if(!heroVisible&&fireworksLoop){cancelAnimationFrame(fireworksLoop);fireworksLoop=0;ctx.clearRect(0,0,innerWidth,innerHeight);lastFrame=0;}
+  },{threshold:0});
+  heroObserver.observe($('#welcomeHero'));
   const stopFireworks=()=>{
     cancelAnimationFrame(fireworksLoop);fireworksLoop=0;
-    portraitObserver.disconnect();
+    portraitObserver.disconnect();heroObserver.disconnect();
     removeEventListener('resize',resize);
     document.removeEventListener('visibilitychange',onFireworksVisibility);
     birthdayWelcome.removeEventListener('pointerdown',onFireworksPointerDown);
@@ -947,7 +953,7 @@ function launchFireworks() {
   };
   const addConfetti=(x,y,color,falling=false)=>confetti.push({x,y,vx:(Math.random()-.5)*2.8,vy:falling?1.7+Math.random()*2.8:-2+Math.random()*4,rot:Math.random()*6,spin:(Math.random()-.5)*.2,life:1,color,w:2+Math.random()*3,h:8+Math.random()*9});
   const explode=(x,y,boost=false,paletteIndex=Math.floor(Math.random()*palettes.length))=>{
-    const palette=palettes[paletteIndex],count=boost?(isSmall?48:108):(isSmall?36:82),phase=Math.random()*.18;
+    const palette=palettes[paletteIndex],count=boost?(isSmall?34:108):(isSmall?26:82),phase=Math.random()*.18;
     flashes.push({x,y,life:1});
     for(let i=0;i<count;i++){
       const angle=(i/count)*Math.PI*2+phase+(Math.random()-.5)*.025;
@@ -956,7 +962,7 @@ function launchFireworks() {
       particles.push({x,y,px:x,py:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.78+Math.random()*.28,decay:.007+Math.random()*.0038,gravity:.018+Math.random()*.018,drag:.985,size:.8+Math.random()*1.8,color,twinkle:i%8===0});
       if(boost&&i%17===0)addConfetti(x,y,palette.colors[i%palette.colors.length]);
     }
-    const cap=isSmall?360:760;if(particles.length>cap)particles.splice(0,particles.length-cap);
+    const cap=isSmall?240:760;if(particles.length>cap)particles.splice(0,particles.length-cap);
   };
   const onFireworksPointerDown=event=>{if(event.isPrimary)tapStart={id:event.pointerId,x:event.clientX,y:event.clientY};};
   const onFireworksPointerUp=event=>{
@@ -973,7 +979,7 @@ function launchFireworks() {
   birthdayWelcome.addEventListener('pointercancel',onFireworksPointerCancel,{passive:true});
   const frame=now=>{
     if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);stopFireworks();return;}
-    if(document.hidden){fireworksLoop=0;return;}
+    if(document.hidden||!heroVisible){fireworksLoop=0;return;}
     // Rendering every other display frame keeps the full fireworks stream while halving mobile paint work.
     if(isSmall&&now-lastRenderAt<42){fireworksLoop=requestAnimationFrame(frame);return;}
     lastRenderAt=now;
@@ -1031,7 +1037,7 @@ function launchFireworks() {
   };
   function onFireworksVisibility(){
     if(document.hidden){cancelAnimationFrame(fireworksLoop);fireworksLoop=0;return;}
-    if(birthdayWelcome.classList.contains('is-active')&&!fireworksLoop)fireworksLoop=requestAnimationFrame(frame);
+    if(heroVisible&&birthdayWelcome.classList.contains('is-active')&&!fireworksLoop){lastFrame=0;fireworksLoop=requestAnimationFrame(frame);}
   }
   document.addEventListener('visibilitychange',onFireworksVisibility);
   cancelAnimationFrame(fireworksLoop);fireworksLoop=requestAnimationFrame(frame);
@@ -2742,8 +2748,7 @@ if ('IntersectionObserver' in window) {
     const hearts = [...xoWinHearts.children];
     const place = (heart, distance, fadeAtEnds = false) => {
       const point = xoWinPath.getPointAtLength((distance + length) % length);
-      heart.setAttribute('x', String(point.x));
-      heart.setAttribute('y', String(point.y));
+      heart.setAttribute('transform', `translate(${point.x} ${point.y}) scale(.48)`);
       if (fadeAtEnds) heart.style.opacity = String(Math.max(0, Math.min(1, distance / 15, (length - distance) / 15)));
     };
     if (reducedMotion.matches) {
@@ -2781,11 +2786,10 @@ if ('IntersectionObserver' in window) {
     if (xoWinHearts) {
       xoWinHearts.replaceChildren();
       Array.from({ length: 9 }, (_, index) => {
-        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         heart.classList.add('xo-win-heart');
         heart.style.setProperty('--heart-delay', `${index * .12}s`);
-        heart.style.fontSize = '8px';
-        heart.textContent = '♥';
+        heart.setAttribute('d', 'M0-3C-1-8-8-8-8-2c0 4 5 8 8 11C3 6 8 2 8-2c0-6-7-6-8-1Z');
         xoWinHearts.append(heart);
       });
       runXoHeartFlow(length);

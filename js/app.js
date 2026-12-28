@@ -25,7 +25,7 @@ function openGalaxyGallery(setId) {
     document.body.append(overlay);
     overlay.querySelector('.galaxy-close').addEventListener('click', closeGalaxyGallery);
   }
-  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-2`;
+  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-3`;
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('galaxy-open');

@@ -1792,7 +1792,7 @@ body :is(button,button *) {
 .xo-win-art{border:0;border-radius:19px;box-shadow:none;filter:drop-shadow(0 9px 20px #5c1a1428);overflow:hidden}
 .xo-surprise{--xo-win:var(--xo-ink)}
 .xo-win-line #xoWinPath{stroke:var(--xo-ink);stroke-width:8;filter:drop-shadow(0 0 4px #5c1a144d) drop-shadow(0 0 11px #5c1a1428)}
-.xo-win-heart{fill:#edc95d;stroke:none;filter:drop-shadow(0 0 2px #d5a83c) drop-shadow(0 0 5px #d5a83c66);animation:xo-gold-heart 1.65s ease-in-out var(--heart-delay) infinite alternate}
+.xo-win-line .xo-win-heart{fill:#edc95d!important;stroke:none!important;filter:drop-shadow(0 0 2px #d5a83c) drop-shadow(0 0 5px #d5a83c66);animation:xo-gold-heart 1.65s ease-in-out var(--heart-delay) infinite alternate}
 @keyframes xo-gold-heart{to{opacity:.72}}
 @media(max-width:620px){.crossword-first-o{top:max(64px,calc(env(safe-area-inset-top) + 48px));left:max(9px,env(safe-area-inset-left));width:min(240px,58vw);gap:6px}.crossword-first-o img{flex-basis:clamp(62px,18vw,92px);width:clamp(62px,18vw,92px);height:clamp(62px,18vw,92px)}.crossword-first-o span{font-size:clamp(10px,2.7vw,12px)}.crossword-win-burst{top:max(64px,calc(env(safe-area-inset-top) + 48px));left:max(9px,env(safe-area-inset-left));width:min(240px,58vw);flex-direction:row;gap:6px;padding:0}.crossword-win-burst img{width:clamp(65px,19vw,96px);max-height:clamp(65px,19vw,96px)}.crossword-win-burst span{font-size:clamp(13px,3.3vw,17px)}.cake-dock #blowBtn{top:12px}.crossword-board{width:min(92vw,55svh);max-height:33svh}.crossword-victory-art{max-height:18svh}.xo-win-art{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.crossword-first-o,.crossword-win-burst{transition:none}.xo-win-heart{animation:none}}

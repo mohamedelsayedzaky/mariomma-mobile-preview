@@ -2324,3 +2324,6 @@ body.envelope-scene-active .fireworks-caption{display:none!important}
 @media(prefers-reduced-motion:reduce){.boy-gesture-sprite.is-playing{animation:none;background-position:0 0}}
 
 .birthday-screen:not(.is-active) *{animation-play-state:paused!important}
+
+#letterParagraph3,#letterParagraph3Text,.letter-party{ text-decoration:none !important; border-bottom:0 !important; background-image:none !important; box-shadow:none !important; }
+

@@ -1993,7 +1993,7 @@ body :is(button,button *) {
 .flight-screen.cake-view.candle-night .waiting-character,.flight-screen.cake-view.candle-night .traveler-character,.flight-screen.cake-view.candle-night .cake-dock .cake-stage,.flight-screen.cake-view.candle-night .arrival-picture{filter:drop-shadow(0 0 18px #f0b75c54)}
 .flight-screen.cake-view.candle-night .scene-stars{opacity:.22}
 .flight-screen.cake-view.candles-out .waiting-character,.flight-screen.cake-view.candles-out .traveler-character,.flight-screen.cake-view.candles-out .cake-dock .cake-stage,.flight-screen.cake-view.candles-out .arrival-picture{filter:none;transition:filter 1s ease}
-.flight-screen.cake-view .cake-dock #blowBtn{position:absolute;z-index:9;left:50%;bottom:calc(48px + env(safe-area-inset-bottom,0px));top:auto;margin:0;transform:translateX(-50%)}
+.flight-screen.cake-view .cake-dock #blowBtn{position:absolute;z-index:9;left:50%;bottom:calc(60px + env(safe-area-inset-bottom,0px));top:auto;margin:0;transform:translateX(-50%)}
 .flight-screen.cake-view .cake-dock.prompt-ready #blowBtn{transform:translateX(-50%)}
 .flight-screen.cake-view .cake-dock #blowBtn:hover{transform:translateX(-50%) translateY(-2px) scale(1.025)}
 .slingshot-scene:not(.is-arrived) .waiting-character{top:9%!important}
@@ -2005,7 +2005,7 @@ body :is(button,button *) {
   #flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .waiting-character{top:15%!important;right:1%!important;left:auto!important;width:clamp(126px,33vw,140px)!important;height:clamp(204px,25svh,220px)!important;transform:none;transform-origin:top right!important}
   #flightScreen:not(.cake-view) .slingshot-scene:not(.is-arrived) .traveler-character{left:1%!important;right:auto!important;top:auto!important;bottom:0!important;width:clamp(134px,35vw,148px)!important;height:clamp(200px,24svh,220px)!important;transform:none;transform-origin:bottom left!important}
   #flightScreen .slingshot-scene.is-arrived{height:clamp(610px,76svh,690px)!important;min-height:0!important}
-  .flight-screen.cake-view .cake-dock #blowBtn{bottom:calc(46px + env(safe-area-inset-bottom,0px));min-height:44px;min-width:180px}
+  .flight-screen.cake-view .cake-dock #blowBtn{bottom:calc(58px + env(safe-area-inset-bottom,0px));min-height:44px;min-width:180px}
   .last-page-inner{width:min(390px,100%)}
   .last-birthday-prefix{transform:translateX(.12em);font-size:clamp(14px,3.8vw,18px);gap:.12em}
   .last-birthday-word-wrap{min-width:0;height:1.45em;overflow:hidden}

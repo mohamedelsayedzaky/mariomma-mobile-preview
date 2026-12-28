@@ -1,4 +1,5 @@
 'use strict';
+document.addEventListener('touchstart', () => {}, { passive: true });
 const $ = (q, root = document) => root.querySelector(q);
 const $$ = (q, root = document) => [...root.querySelectorAll(q)];
 function loadDeferredImages(root) {
@@ -25,7 +26,7 @@ function openGalaxyGallery(setId) {
     document.body.append(overlay);
     overlay.querySelector('.galaxy-close').addEventListener('click', closeGalaxyGallery);
   }
-  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-6`;
+  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-7`;
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('galaxy-open');
@@ -1167,8 +1168,8 @@ function updateEnvelopeApproach() {
   const rect=letterScrollStage.getBoundingClientRect();
   document.body.classList.toggle('envelope-scene-active',rect.bottom>0&&rect.top<innerHeight);
   if(newEnvelope.classList.contains('is-sealing')||newEnvelope.classList.contains('is-opening')||newEnvelope.classList.contains('is-open')) return;
-  const travel=Math.max(1,letterScrollStage.offsetHeight-innerHeight);
-  const progress=Math.max(0,Math.min(1,-rect.top/travel));
+  const travel=letterScrollStage.offsetHeight-innerHeight;
+  const progress=travel>8?Math.max(0,Math.min(1,-rect.top/travel)):Math.max(0,Math.min(1,(innerHeight-rect.top)/Math.max(1,innerHeight)));
   newEnvelope.classList.toggle('is-near-open',!envelopeReducedMotion.matches&&progress>.74);
 }
 function scheduleEnvelopeApproach() {
@@ -1207,7 +1208,7 @@ async function typeEnvelopeLine(id,text) {
       let count=0;
       while(index<parts.length&&now>=next&&count++<12){
         const part=parts[index++];node.appendData(part);
-        next+=/[،؛.!؟…]/u.test(part)?180:27;
+        next+=/[،؛.!؟…]/u.test(part)?300:46;
       }
       if(now-lastScroll>140&&paper){
         lastScroll=now;
@@ -1220,7 +1221,7 @@ async function typeEnvelopeLine(id,text) {
     requestAnimationFrame(tick);
   });
   target.classList.remove('is-typing');
-  await envelopePause(160);
+  await envelopePause(230);
 }
 async function finishBirthdayLetterReveal() {
   newEnvelope.classList.add('is-open');
@@ -1264,7 +1265,7 @@ function setCoil(x1,y1,x2,y2,pull=0){
 function clearCoil(){springCoil.setAttribute('d','');springCoil.style.strokeWidth='';springCoil.style.opacity='';}
 function centerInScene(el){const r=el.getBoundingClientRect(),s=slingshotScene.getBoundingClientRect();return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};}
 function pullReady(dx,dy){
-  const small=slingshotScene.clientWidth<900,pull=Math.hypot(dx,dy),minimum=small?58:104,minX=small?26:52,minY=small?24:45;
+  const small=slingshotScene.clientWidth<900,pull=Math.hypot(dx,dy),minimum=small?52:104,minX=small?18:52,minY=small?20:45;
   return pull>=minimum&&dx<=-minX&&dy>=minY;
 }
 function updateTether(dx,dy,pull){
@@ -1500,7 +1501,7 @@ function extinguish() {
   $('#flame')?.classList.add('out'); flightScreen.classList.add('candles-out'); flightScreen.classList.remove('candle-night'); window.birthday3D?.cake?.extinguish();
   const clawNavItem = journeyDockItems.find(item => item.dataset.dock === 'claw');
   if (clawNavItem) { clawNavItem.disabled = false; clawNavItem.setAttribute('aria-disabled', 'false'); }
-  slingshotScene.classList.add('wish-made'); arrivalPicture.classList.add('balloon-release'); toast("اتمنّيتي؟ خلي الأمنية بينك وبين النجوم ✧"); celebrate(45);
+  slingshotScene.classList.add('wish-made'); arrivalPicture.classList.add('balloon-release'); celebrate(45);
 }
 async function startBlowDetection() {
   if(candleOut)return;
@@ -1926,7 +1927,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     scene.add(model.group);
     const stage = canvas.parentElement;
     stage.classList.add('has-3d');
-    let width = rect.width, height = rect.height, visible = false, looping = false, dragging = false, pointerStart = null, previous = null, lastTime = 0, zoom = 1;
+    let width = rect.width, height = rect.height, visible = false, looping = false, dragging = false, pointerStart = null, previous = null, lastTime = 0, zoom = 1, pinching = false, pinchStartDist = 0, pinchStartZoom = 1;
     const zoomMax = isCake ? 1.82 : 1.32;
     let spinVelocityY = 0, spinVelocityX = 0, lastDragAt = 0;
     function applyZoom() {
@@ -1991,8 +1992,9 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       spinVelocityX = Math.max(-.006, Math.min(.006, dy * .008 / elapsed));
       lastDragAt = now;
     }
-    canvas.addEventListener('pointerdown', event => { pressedPoint = { x: event.clientX, y: event.clientY }; }, { passive: true });
+    canvas.addEventListener('pointerdown', event => { if (pinching || !event.isPrimary) { pressedPoint = null; return; } pressedPoint = { x: event.clientX, y: event.clientY }; }, { passive: true });
     canvas.addEventListener('pointerup', event => {
+      if (pinching) { pressedPoint = null; return; }
       if (!pressedPoint || Math.hypot(event.clientX - pressedPoint.x, event.clientY - pressedPoint.y) >= 7 || !model.flameGroups && !model.flameGroup || !flameClick) { pressedPoint = null; return; }
       const box = canvas.getBoundingClientRect(), raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1), camera);
@@ -2003,9 +2005,9 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     if (window.gsap && window.Draggable) {
       const proxy = document.createElement('div'); proxy.className = 'three-drag-proxy'; stage.append(proxy);
       Draggable.create(proxy, { trigger: canvas, type: 'x,y', dragResistance: .02, allowContextMenu: false,
-        onPress: function() { dragging = true; spinVelocityY = spinVelocityX = 0; lastDragAt = performance.now(); previous = { x: this.x, y: this.y }; },
+        onPress: function() { if (pinching) return; dragging = true; spinVelocityY = spinVelocityX = 0; lastDragAt = performance.now(); previous = { x: this.x, y: this.y }; },
         onDrag: function() {
-          if (!previous) return;
+          if (!previous || pinching) return;
           const dx = this.x - previous.x, dy = this.y - previous.y;
           applySpinDrag(dx, dy);
           previous = { x: this.x, y: this.y }; draw();
@@ -2014,7 +2016,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       });
     } else {
       canvas.addEventListener('pointerdown', event => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || !event.isPrimary || pinching) return;
         dragging = true; spinVelocityY = spinVelocityX = 0; lastDragAt = performance.now(); previous = { x: event.clientX, y: event.clientY };
         canvas.setPointerCapture(event.pointerId);
       });
@@ -2027,6 +2029,26 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       canvas.addEventListener('pointerup', () => { dragging = false; previous = null; });
       canvas.addEventListener('pointercancel', () => { dragging = false; previous = null; });
     }
+    const touchGap = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    canvas.addEventListener('touchstart', event => {
+      if (!isCake || event.touches.length !== 2) return;
+      pinching = true; dragging = false; previous = null; pressedPoint = null; spinVelocityY = spinVelocityX = 0;
+      pinchStartDist = Math.max(1, touchGap(event.touches)); pinchStartZoom = zoom;
+    }, { passive: true });
+    canvas.addEventListener('touchmove', event => {
+      if (!pinching || event.touches.length !== 2) return;
+      event.preventDefault();
+      zoom = Math.max(.76, Math.min(zoomMax, pinchStartZoom * touchGap(event.touches) / pinchStartDist));
+      applyZoom(); draw();
+    }, { passive: false });
+    const releasePinch = event => {
+      if (!pinching) return;
+      if (event.touches && event.touches.length >= 2) { pinchStartDist = Math.max(1, touchGap(event.touches)); pinchStartZoom = zoom; return; }
+      pinching = false;
+    };
+    canvas.addEventListener('touchend', releasePinch, { passive: true });
+    canvas.addEventListener('touchcancel', releasePinch, { passive: true });
+    canvas.addEventListener('gesturestart', event => { if (isCake) event.preventDefault(); });
     canvas.addEventListener('wheel', event => {
       event.preventDefault(); zoom = Math.max(.76, Math.min(zoomMax, zoom * (event.deltaY > 0 ? .94 : 1.06)));
       applyZoom(); draw();
@@ -2591,6 +2613,13 @@ if ('IntersectionObserver' in window) {
     { src: 'assets/crossword/reactions/02-o-reaction.jpg', caption: '' },
     { src: 'assets/crossword/reactions/03-o-reaction.jpg', caption: '' }
   ];
+  crosswordOReactions.forEach(reaction => { const preload = new Image(); preload.decoding = 'async'; preload.src = reaction.src; preload.decode?.().catch(() => {}); });
+  function hideCrosswordFirstO() {
+    if (!crosswordFirstO) return;
+    crosswordFirstO.classList.remove('is-visible');
+    crosswordFirstO.hidden = true;
+    crosswordFirstO.setAttribute('aria-hidden', 'true');
+  }
   function showCrosswordOReaction() {
     if (!crosswordSticker || !crosswordStickerImage) return;
     window.clearTimeout(crosswordStickerHideTimer);
@@ -2601,20 +2630,39 @@ if ('IntersectionObserver' in window) {
       crosswordFirstO.classList.remove('is-visible');
       void crosswordFirstO.offsetWidth;
       crosswordFirstO.classList.add('is-visible');
+    } else if (crosswordFirstO) {
+      hideCrosswordFirstO();
     }
     crosswordStickerCount = Math.min(crosswordStickerCount + 1, crosswordOReactions.length);
-    crosswordStickerImage.src = reaction.src;
-    crosswordStickerCaption.textContent = reaction.caption;
-    crosswordSticker.parentElement?.classList.add('has-sticker');
-    crosswordSticker.hidden = false;
-    crosswordSticker.setAttribute('aria-hidden', 'false');
+    const token = String(crosswordStickerCount) + ':' + reaction.src;
+    crosswordSticker.dataset.reaction = token;
     crosswordSticker.classList.remove('is-visible');
-    void crosswordSticker.offsetWidth;
-    crosswordSticker.classList.add('is-visible');
+    crosswordSticker.hidden = true;
+    crosswordSticker.setAttribute('aria-hidden', 'true');
+    crosswordStickerCaption.textContent = reaction.caption;
+    const reveal = () => {
+      if (crosswordSticker.dataset.reaction !== token) return;
+      crosswordSticker.parentElement?.classList.add('has-sticker');
+      crosswordSticker.hidden = false;
+      crosswordSticker.setAttribute('aria-hidden', 'false');
+      void crosswordSticker.offsetWidth;
+      crosswordSticker.classList.add('is-visible');
+    };
+    if (crosswordStickerImage.getAttribute('src') === reaction.src && crosswordStickerImage.complete && crosswordStickerImage.naturalWidth) { reveal(); return; }
+    crosswordStickerImage.src = reaction.src;
+    const preload = new Image();
+    preload.src = reaction.src;
+    const ready = preload.decode ? preload.decode() : Promise.resolve();
+    ready.catch(() => {}).then(() => {
+      if (crosswordStickerImage.decode) crosswordStickerImage.decode().catch(() => {}).then(reveal);
+      else reveal();
+    });
   }
   function hideCrosswordOReaction() {
     if (!crosswordSticker) return;
     window.clearTimeout(crosswordStickerHideTimer);
+    delete crosswordSticker.dataset.reaction;
+    hideCrosswordFirstO();
     crosswordSticker.classList.remove('is-visible');
     crosswordStickerHideTimer = window.setTimeout(() => {
       crosswordSticker.hidden = true;
@@ -2687,9 +2735,9 @@ if ('IntersectionObserver' in window) {
   function resetCrossword() {
     window.clearTimeout(crosswordStickerHideTimer);
     crosswordStickerCount = 0;
-    if (crosswordSticker) { crosswordSticker.classList.remove('is-visible'); crosswordSticker.hidden = true; crosswordSticker.setAttribute('aria-hidden', 'true'); crosswordSticker.parentElement?.classList.remove('has-sticker'); }
+    if (crosswordSticker) { delete crosswordSticker.dataset.reaction; crosswordSticker.classList.remove('is-visible'); crosswordSticker.hidden = true; crosswordSticker.setAttribute('aria-hidden', 'true'); crosswordSticker.parentElement?.classList.remove('has-sticker'); }
     if (crosswordWinBurst) { crosswordWinBurst.classList.remove('is-visible'); crosswordWinBurst.hidden = true; }
-    if (crosswordFirstO) { crosswordFirstO.classList.remove('is-visible'); crosswordFirstO.hidden = true; }
+    hideCrosswordFirstO();
     crosswordSurprise?.classList.remove('is-won');
     crosswordVictory.hidden = true;
     crosswordConfetti.replaceChildren();
@@ -2868,8 +2916,7 @@ if ('IntersectionObserver' in window) {
     const hearts = [...xoWinHearts.children];
     const place = (heart, distance, fadeAtEnds = false) => {
       const point = xoWinPath.getPointAtLength((distance + length) % length);
-      heart.setAttribute('x', String(point.x));
-      heart.setAttribute('y', String(point.y));
+      heart.setAttribute('transform', `translate(${point.x.toFixed(2)} ${(point.y + 1.1).toFixed(2)})`);
       if (fadeAtEnds) heart.style.opacity = String(Math.max(0, Math.min(1, distance / 15, (length - distance) / 15)));
     };
     if (reducedMotion.matches) {
@@ -2907,11 +2954,13 @@ if ('IntersectionObserver' in window) {
     if (xoWinHearts) {
       xoWinHearts.replaceChildren();
       Array.from({ length: 9 }, (_, index) => {
-        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         heart.classList.add('xo-win-heart');
         heart.style.setProperty('--heart-delay', `${index * .12}s`);
-        heart.style.fontSize = '8px';
-        heart.textContent = '♥';
+        const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        shape.setAttribute('d', 'M0 3.2 C-0.6 2.6 -4.2 -0.2 -4.2 -2.6 C-4.2 -4.4 -2.8 -5.4 -1.4 -5.4 C-0.6 -5.4 -0.1 -5 0 -4.4 C0.1 -5 0.6 -5.4 1.4 -5.4 C2.8 -5.4 4.2 -4.4 4.2 -2.6 C4.2 -0.2 0.6 2.6 0 3.2 Z');
+        shape.setAttribute('fill', '#edc95d');
+        heart.append(shape);
         xoWinHearts.append(heart);
       });
       runXoHeartFlow(length);
@@ -3068,6 +3117,7 @@ if ('IntersectionObserver' in window) {
       lastPageButton.hidden = false;
       requestAnimationFrame(() => {
         lastPageButton.classList.add('is-revealed');
+        lastPageButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
         lastPageButton.focus({ preventScroll: true });
       });
       return;

@@ -2377,6 +2377,11 @@ body.envelope-scene-active .fireworks-caption{display:none!important}
   .crossword-victory-art-wrap{animation:crossword-art-float 4.6s ease-in-out infinite}
   .crossword-board{animation:none!important}
   .last-page-cta.is-revealed::before{animation:none!important}
+  /* Trim the welcome scene's 40+ simultaneous loops to the few that carry the motion. */
+  #stars .star,.welcome-sky-details .sky-star,.welcome-sky-details .sky-heart,.marioma-sitting-scene .scene-star,.marioma-sitting-scene .scene-tiny-heart{animation:none!important}
+  .marioma-sitting-scene .scene-gift,.marioma-sitting-scene .scene-teddy{animation:none!important}
+  .marioma-sitting-scene .scene-heart:nth-of-type(n+8){animation:none!important;opacity:.34}
+  .boy-gesture-sprite.is-playing{animation-duration:6s}
 }
 @keyframes hourglass-pulse{from{opacity:.45}to{opacity:.95}}
 @keyframes sitting-letter-breathe{50%{transform:scale(1.012)}}

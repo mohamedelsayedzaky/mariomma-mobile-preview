@@ -2279,11 +2279,13 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .letter-copy p.letter-signoff{color:#3a0b12!important;text-shadow:none}
 .letter-copy p.letter-queen-line{color:#681522!important}
 .letter-copy p.letter-signoff{color:#5a141e!important}
+.birthday-paper:after{display:none!important}
+.letter-frame-hearts{inset:7.5% 8% 8%}
 .birthday-paper{padding-bottom:clamp(104px,14vh,132px)}
 .birthday-paper:before{inset:3%}
  .letter-scroll-stage{min-height:100svh!important}
 body.envelope-scene-active .fireworks-caption{display:none!important}
-@media(max-width:620px){.letter-frame-hearts{inset:3.4% 4.4%}}
+@media(max-width:620px){.letter-frame-hearts{inset:7.5% 8% 8%}}
 @media(prefers-reduced-motion:reduce){.letter-frame-hearts{opacity:.7}.letter-frame-hearts i{animation:none!important}}
 
 .boy-gesture-sprite{position:absolute;inset:0 0 15px;background-image:url("../assets/boy-gesture-sheet.webp");background-repeat:no-repeat;background-size:800% 600%;background-position:0 0;display:block;pointer-events:none;filter:drop-shadow(0 8px 12px #020d1955)}

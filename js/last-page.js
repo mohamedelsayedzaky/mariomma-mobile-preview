@@ -13,7 +13,7 @@
           <p class="last-birthday-prefix"><span>for being so</span><span class="last-birthday-word-wrap" aria-live="polite"><span class="last-birthday-word" id="lastBirthdayWord">cute</span></span></p>
         </div>
         <form class="last-page-form" id="lastPageForm" method="post" target="lastPageSubmitFrame">
-          <textarea id="lastPageMessage" name="message" maxlength="4000" required aria-label="اكتبي رسالتك المجهولة" autocomplete="off" placeholder="│"></textarea>
+          <textarea id="lastPageMessage" name="message" maxlength="50000" required aria-label="اكتبي رسالتك المجهولة" autocomplete="off" placeholder="│"></textarea>
           <input class="last-form-honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="last-form-footer">
             <span class="last-form-status" id="lastPageFormStatus" role="status"></span>

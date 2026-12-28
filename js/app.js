@@ -2767,7 +2767,8 @@ if ('IntersectionObserver' in window) {
     const hearts = [...xoWinHearts.children];
     const place = (heart, distance, fadeAtEnds = false) => {
       const point = xoWinPath.getPointAtLength((distance + length) % length);
-      heart.setAttribute('transform', `translate(${point.x} ${point.y}) scale(.48)`);
+      heart.setAttribute('x', String(point.x));
+      heart.setAttribute('y', String(point.y));
       if (fadeAtEnds) heart.style.opacity = String(Math.max(0, Math.min(1, distance / 15, (length - distance) / 15)));
     };
     if (reducedMotion.matches) {
@@ -2805,10 +2806,11 @@ if ('IntersectionObserver' in window) {
     if (xoWinHearts) {
       xoWinHearts.replaceChildren();
       Array.from({ length: 9 }, (_, index) => {
-        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         heart.classList.add('xo-win-heart');
         heart.style.setProperty('--heart-delay', `${index * .12}s`);
-        heart.setAttribute('d', 'M0-3C-1-8-8-8-8-2c0 4 5 8 8 11C3 6 8 2 8-2c0-6-7-6-8-1Z');
+        heart.style.fontSize = '8px';
+        heart.textContent = '♥';
         xoWinHearts.append(heart);
       });
       runXoHeartFlow(length);

@@ -704,8 +704,7 @@
         try {
           width = window.innerWidth || document.documentElement.clientWidth || 800;
           height = window.innerHeight || document.documentElement.clientHeight || 600;
-          const mobileCanvas = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-          dpr = Math.min(window.devicePixelRatio || 1, mobileCanvas ? 1 : 1.5);
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
 
           canvas.width = Math.floor(width * dpr);
           canvas.height = Math.floor(height * dpr);
@@ -1081,7 +1080,7 @@
       function animate(timestamp) {
         try {
           const mobileFrame = mobileFrameQuery.matches;
-          if (mobileFrame && lastMobileDraw && timestamp - lastMobileDraw < 40) {
+          if (mobileFrame && lastMobileDraw && timestamp - lastMobileDraw < 32) {
             rafId = requestAnimationFrame(animate);
             return;
           }

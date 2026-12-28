@@ -1762,11 +1762,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
     const mobileRenderer = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-    const reducedMobile = mobileRenderer && (
-      navigator.connection?.saveData
-      || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
-    );
-    const pixelRatioCap = reducedMobile ? 1 : mobileRenderer ? 1.12 : 1.5;
+    const pixelRatioCap = mobileRenderer ? 1.12 : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1957,9 +1953,9 @@ if ('IntersectionObserver' in window) {
   const xoVictory = $('#xoVictory'), xoWinTitle = $('#xoWinTitle'), xoWinSubtitle = $('#xoWinSubtitle'), resetXoButton = $('#resetXoGame');
   const xoHeartScore = $('#xoHeartScore');
   const secretSlides = [
-    { src: 'assets/secret-gift/01-secret-gift.webp', alt: 'I have a secret gift for you' },
-    { src: 'assets/secret-gift/02-reveal-line.webp', alt: 'خط مرسوم يكمل المفاجأة' },
-    { src: 'assets/secret-gift/03-its-me.webp', alt: "It's me" }
+    { src: 'assets/secret-gift/01-secret-gift.jpg', alt: 'I have a secret gift for you' },
+    { src: 'assets/secret-gift/02-reveal-line.jpg', alt: 'خط مرسوم يكمل المفاجأة' },
+    { src: 'assets/secret-gift/03-its-me.jpg', alt: "It's me" }
   ];
   let secretSlideIndex = 0, secretSwipeStart = null, secretReactionTimer = 0;
   let flowerReturnDock = 'claw', flowerOpener = null;
@@ -1977,10 +1973,10 @@ if ('IntersectionObserver' in window) {
   if (!clawWindow || !hook || !grabButton || !prizeButtons.length) return;
 
   const prizes = [
-    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
-    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', secretGift: true },
-    { title: '', copy: '', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', crossword: true },
-    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor.webp" alt="الكرة الذهبية">', ticTacToe: true }
+    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor.png" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
+    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor.png" alt="الكرة الذهبية">', secretGift: true },
+    { title: '', copy: '', art: '<img src="assets/ballon-dor.png" alt="الكرة الذهبية">', crossword: true },
+    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor.png" alt="الكرة الذهبية">', ticTacToe: true }
   ];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const timing = { align: 650, descend: 1200, pause: 260, close: 340, tremor: 260, lift: 1750, carry: 1200, chutePause: 300, fall: 480, bounce: 380 };
@@ -2447,9 +2443,9 @@ if ('IntersectionObserver' in window) {
   ];
   const acceptedHearts = new Set(['❤', '♥', '💗', '💖', '💕', '💘', '💝', '💓', '💞', '🩷']);
   const crosswordOReactions = [
-    { src: 'assets/crossword/reactions/01-o-reaction.webp', caption: '' },
-    { src: 'assets/crossword/reactions/02-o-reaction.webp', caption: '' },
-    { src: 'assets/crossword/reactions/03-o-reaction.webp', caption: '' }
+    { src: 'assets/crossword/reactions/01-o-reaction.jpg', caption: '' },
+    { src: 'assets/crossword/reactions/02-o-reaction.jpg', caption: '' },
+    { src: 'assets/crossword/reactions/03-o-reaction.jpg', caption: '' }
   ];
   function showCrosswordOReaction() {
     if (!crosswordSticker || !crosswordStickerImage) return;

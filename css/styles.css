@@ -2031,13 +2031,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   .last-birthday-word-wrap.has-personal:before,.last-birthday-word-wrap.has-personal:after{font-size:.58em;letter-spacing:.03em}
 }
 @media(prefers-reduced-motion:reduce){.last-page-cta.is-revealed::before,.last-page-form textarea::placeholder,.last-birthday-word-wrap.has-personal:before,.last-birthday-word-wrap.has-personal:after,.xo-heart-glow,.xo-heart-glow i,.crossword-victory-art-wrap,.crossword-board{animation:none!important}}
-@media(max-width:620px),(pointer:coarse){
-  .ambient .grain,.ambient .glow{display:none}
-  body.premiere-body .topbar{backdrop-filter:none;-webkit-backdrop-filter:none}
-  .marioma-sitting-scene .scene-girl{animation:none}
-  .premiere-ticket,.ticket-border,.ticket-stamp{backdrop-filter:none;-webkit-backdrop-filter:none}
-  .journey-dock,.claw-screen,.galaxy-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}
-}
 .last-birthday-message,.last-birthday-prefix,.last-birthday-prefix>span,.last-birthday-word-wrap,.last-birthday-word,.crossword-victory-art-caption{background:transparent!important;background-color:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
 .last-birthday-word{padding:0!important;border:0!important;text-shadow:0 0 7px #e0bd6940!important}
 .last-birthday-word.is-bright{color:#ffe9a9;text-shadow:0 0 7px #f3d27765!important}

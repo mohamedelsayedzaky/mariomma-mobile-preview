@@ -26,7 +26,7 @@ function openGalaxyGallery(setId) {
     document.body.append(overlay);
     overlay.querySelector('.galaxy-close').addEventListener('click', closeGalaxyGallery);
   }
-  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-7`;
+  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-8`;
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('galaxy-open');
@@ -47,6 +47,9 @@ const localSectionPreview = ['localhost', '127.0.0.1', '::1'].includes(location.
 // منتصف الليل في القاهرة، 2 يناير 2027 (UTC+2).
 const birthdayAt = new Date('2027-01-01T22:00:00Z');
 const hourglassStartsAt = new Date('2026-12-01T22:00:00Z');
+// العداد مصفّر والساعة الرملية فاضية جاهزين للحظة الميلاد. عطّله لو حبيت الرجوع للعد التنازلي.
+const arrivalPreview = false;
+const arrivalReached = () => arrivalPreview || !!(birthdayAt && Date.now() >= birthdayAt.getTime());
 let started = false;
 let selectedOrb = null;
 let remainingOrbs = 6;
@@ -113,7 +116,7 @@ deferOffscreenImages();
 function preloadSection(selector) {
   const root = $(selector);
   if (!root) return Promise.resolve();
-  const images = [...root.querySelectorAll('img[data-src]')];
+  const images = [...root.querySelectorAll('img[data-src], img[loading="lazy"]')];
   if (!images.length) return Promise.resolve();
   const waits = images.map(image => new Promise(resolve => {
     image.loading = 'eager';
@@ -191,12 +194,32 @@ async function initTubesBackground() {
     const module = await import('https://cdn.jsdelivr.net/npm/threejs-components@0.0.19/build/cursors/tubes1.min.js');
     if (tubeBackgroundDisabled) return;
     const TubesCursor = module.default;
+    const coarsePointer = matchMedia('(pointer: coarse)').matches;
     window.birthdayTubeBackground = TubesCursor(canvas, {
       tubes: {
         colors: ["#f967fb", "#53bc28", "#6958d5"],
-        lights: { intensity: 200, colors: ["#83f36e", "#fe8a2e", "#ff008a", "#60aed5"] }
+        lights: { intensity: 200, colors: ["#83f36e", "#fe8a2e", "#ff008a", "#60aed5"] },
+        ...(coarsePointer ? { minTubularSegments: 24, maxTubularSegments: 64 } : {})
       }
     });
+    // Touch devices get a lighter rig: fewer tube segments, a 0.8x backing store and a ~30fps frame cap.
+    // The renderer instance and loop callbacks live under the wrapper's .three; the frame cap re-drives them.
+    const tubeEngine = window.birthdayTubeBackground?.three;
+    const capTubeFrameRate = () => {
+      let elapsed = 0, lastTick = 0;
+      tubeEngine.renderer.setAnimationLoop((now) => {
+        if (lastTick && now - lastTick < 30) return;
+        const delta = lastTick ? Math.min(0.1, (now - lastTick) / 1000) : 0.016;
+        lastTick = now; elapsed += delta;
+        const clock = { elapsed, delta };
+        tubeEngine.onBeforeRender(clock); tubeEngine.render(); tubeEngine.onAfterRender(clock);
+      });
+    };
+    if (tubeEngine && coarsePointer) {
+      tubeEngine.minPixelRatio = 0.8; tubeEngine.maxPixelRatio = 0.8; tubeEngine.resize();
+      capTubeFrameRate();
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) capTubeFrameRate(); });
+    }
     let lastUserMove = performance.now(), cursor = { x: window.innerWidth / 2, y: window.innerHeight / 2 }, cursorPointerType = "mouse", lastTouchAt = -Infinity, touchStart = null, touchDragged = false, touchCanRandomize = false;
     let idleTarget = null, idleFrom = null, idleStarted = 0, idleDuration = 0, idleFrameTimer = 0, idleStartTimer = 0;
     const dispatchCursor = (x, y) => {
@@ -227,10 +250,10 @@ async function initTubesBackground() {
       dispatchCursor(cursor.x, cursor.y);
       if (t >= 1) {
         idleFrameTimer = 0; idleTarget = null;
-        scheduleIdleMotion(900 + Math.random() * 1400);
+        scheduleIdleMotion(coarsePointer ? 1100 + Math.random() * 1300 : 900 + Math.random() * 1400);
         return;
       }
-      idleFrameTimer = setTimeout(moveIdleTubes, 34);
+      idleFrameTimer = setTimeout(moveIdleTubes, coarsePointer ? 50 : 34);
     };
     const scheduleIdleMotion = (delay = 2400) => {
       clearTimeout(idleStartTimer); idleStartTimer = 0;
@@ -238,7 +261,7 @@ async function initTubesBackground() {
       idleStartTimer = setTimeout(() => {
         idleStartTimer = 0; idleFrom = cursor;
         idleTarget = { x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight };
-        idleStarted = performance.now(); idleDuration = 2600 + Math.random() * 1800;
+        idleStarted = performance.now(); idleDuration = coarsePointer ? 3200 + Math.random() * 1900 : 2600 + Math.random() * 1800;
         moveIdleTubes();
       }, delay);
     };
@@ -286,12 +309,9 @@ async function initTubesBackground() {
   }
 }
 function scheduleTubesBackground() {
-  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
-    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isMobile = matchMedia('(max-width: 820px)').matches || isIOS;
   // The tubes are decorative and are stopped as soon as the birthday journey starts.
-  // Keep mobile's first screen light; load the desktop effect only after its first paint.
-  if (isMobile || navigator.connection?.saveData) return;
+  // Load them after the first paint on every device; touch devices render at 1x (see initTubesBackground).
+  if (navigator.connection?.saveData) return;
   const startWhenIdle = () => {
     const run = () => { if (!document.hidden) initTubesBackground(); };
     if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 7000 });
@@ -359,9 +379,11 @@ function ensureFullStyles() {
   });
 }
 async function begin() {
-  if (started || (!previewMode && (!birthdayAt || Date.now() < birthdayAt.getTime()))) return;
+  if (started || (!previewMode && !arrivalReached())) return;
   // Start the experience immediately. Optional drag helpers continue loading in the background.
   started = true;
+  $("#startBtn").classList.remove("is-inviting");
+  setHourglassHeat(0);
   await ensureFullStyles();
   document.body.classList.add("journey-open"); $("#countHint").textContent = "الليلة بدأت… خدي وقتك مع كل تفصيلة";
   stopTubesBackground();
@@ -372,7 +394,7 @@ async function begin() {
 }
 let startResponseShown = false, startResponseAt = 0;
 $("#startBtn").addEventListener("click", () => {
-  if (birthdayAt && Date.now() >= birthdayAt.getTime()) { begin(); return; }
+  if (arrivalReached()) { begin(); return; }
   if (!startResponseShown) {
     startResponseShown = true; startResponseAt = Date.now(); $("#startResponse").hidden = false; $(".premiere-room").classList.add("has-response");
     return;
@@ -426,8 +448,30 @@ function setJourneyDockActive(name) {
     else item.removeAttribute('aria-current');
   });
 }
+let journeySwitchTimer = 0;
+function activeJourneyScreen() {
+  if (birthdayWelcome.classList.contains('is-active')) return birthdayWelcome;
+  if (flightScreen.classList.contains('is-active')) return flightScreen;
+  if (clawScreen?.classList.contains('is-active')) return clawScreen;
+  return null;
+}
+function runJourneySwitch(target, commit) {
+  window.clearTimeout(journeySwitchTimer);
+  journeySwitchTimer = 0;
+  [birthdayWelcome, flightScreen, clawScreen].forEach(el => el?.classList.remove('is-leaving'));
+  const current = activeJourneyScreen();
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!current || current === target || reduceMotion) { commit(); return; }
+  current.classList.add('is-leaving');
+  journeySwitchTimer = window.setTimeout(() => {
+    journeySwitchTimer = 0;
+    current.classList.remove('is-leaving');
+    commit();
+  }, 230);
+}
 function prepareFlightScreen() {
   birthdayWelcome.classList.remove('is-active', 'is-leaving');
+  flightScreen.classList.remove('is-leaving');
   flightScreen.classList.add('is-active');
   if (flightState !== 'met' && flightState !== 'launching') flightState = 'waiting';
   if (!travelerDragInitialized) { setupTravelerDrag(); travelerDragInitialized = true; }
@@ -442,39 +486,46 @@ function navigateJourney(name) {
     return;
   }
   if (name === 'welcome' || name === 'letter') {
-    clawScreen?.classList.remove('is-active'); clawScreen?.setAttribute('aria-hidden','true');
-    flightScreen.classList.remove('is-active');
-    birthdayWelcome.classList.remove('is-leaving');
-    birthdayWelcome.classList.add('is-active');
-    setJourneyDockActive(name);
-    requestAnimationFrame(() => (name === 'letter' ? $('#letterScrollStage') : $('#welcomeHero')).scrollIntoView({ behavior:'smooth', block:'start' }));
+    runJourneySwitch(birthdayWelcome, () => {
+      clawScreen?.classList.remove('is-active'); clawScreen?.setAttribute('aria-hidden','true');
+      flightScreen.classList.remove('is-active');
+      birthdayWelcome.classList.remove('is-leaving');
+      birthdayWelcome.classList.add('is-active');
+      setJourneyDockActive(name);
+      requestAnimationFrame(() => (name === 'letter' ? $('#letterScrollStage') : $('#welcomeHero')).scrollIntoView({ behavior:'smooth', block:'start' }));
+    });
     return;
   }
   if (name === 'claw') {
     if (!candleOut && !localSectionPreview) { toast('اطفي الشمعة الأول عشان تفتحي المفاجأة ✨'); return; }
-    birthdayWelcome.classList.remove('is-active','is-leaving');
-    flightScreen.classList.remove('is-active');
-    clawScreen?.classList.add('is-active'); clawScreen?.setAttribute('aria-hidden','false');
-    setJourneyDockActive('claw');
-    requestAnimationFrame(() => clawScreen?.scrollIntoView({behavior:'smooth',block:'start'}));
+    runJourneySwitch(clawScreen, () => {
+      birthdayWelcome.classList.remove('is-active','is-leaving');
+      flightScreen.classList.remove('is-active');
+      clawScreen?.classList.remove('is-leaving');
+      clawScreen?.classList.add('is-active'); clawScreen?.setAttribute('aria-hidden','false');
+      setJourneyDockActive('claw');
+      requestAnimationFrame(() => clawScreen?.scrollIntoView({behavior:'smooth',block:'start'}));
+    });
     return;
   }
-  clawScreen?.classList.remove('is-active'); clawScreen?.setAttribute('aria-hidden','true');
   if (name === 'cake' && !cakeStoryReady && !localSectionPreview) return;
-  prepareFlightScreen();
-  if (name === 'flight' && cakeStoryReady) {
-    flightScreen.classList.remove('cake-view');
-    slingshotScene.classList.remove('cake-ready');
-    cakeDock.classList.remove('cake-ready');
-    cakeDock.setAttribute('aria-hidden', 'true');
-  } else if (name === 'cake') {
-    flightScreen.classList.add('cake-view');
-    slingshotScene.classList.add('cake-ready');
-    cakeDock.classList.add('cake-ready');
-    cakeDock.setAttribute('aria-hidden', 'false');
-  }
-  setJourneyDockActive(name === 'cake' ? 'cake' : 'flight');
-  requestAnimationFrame(() => flightScreen.scrollIntoView({ behavior:'smooth', block:'start' }));
+  runJourneySwitch(flightScreen, () => {
+    clawScreen?.classList.remove('is-active'); clawScreen?.setAttribute('aria-hidden','true');
+    prepareFlightScreen();
+    if (name === 'flight' && cakeStoryReady) {
+      flightScreen.classList.remove('cake-view');
+      slingshotScene.classList.remove('cake-ready');
+      cakeDock.classList.remove('cake-ready');
+      cakeDock.setAttribute('aria-hidden', 'true');
+    } else if (name === 'cake') {
+      flightScreen.classList.add('cake-view');
+      slingshotScene.classList.add('cake-ready');
+      cakeDock.classList.add('cake-ready');
+      cakeDock.setAttribute('aria-hidden', 'false');
+    }
+    setJourneyDockActive(name === 'cake' ? 'cake' : 'flight');
+    requestAnimationFrame(() => flightScreen.scrollIntoView({ behavior:'smooth', block:'start' }));
+  });
 }
 journeyDockItems.filter(item => item.dataset.dock !== 'flower-surprise' && item.dataset.dock !== 'last-page').forEach(item => item.addEventListener('click', () => navigateJourney(item.dataset.dock)));
 dockLastPageButton?.addEventListener('click', () => window.openBirthdayLastPage?.());
@@ -572,38 +623,91 @@ function updateHourglass(remaining) {
   const bottomDepth = depthForAreaFraction(drained, 39, 44, 6);
   const bottomY = 104 - bottomDepth;
   const bottomInset = bottomDepth * (19 / 39);
-  const bottomLeft = 50 - bottomInset, bottomRight = 50 + bottomInset;
+  const bottomHalf = 22 - bottomInset;
+  const bottomLeft = 50 - bottomHalf, bottomRight = 50 + bottomHalf;
   const topPath = "M28 16H72L" + rightX.toFixed(2) + " " + topY.toFixed(2) + "L" + leftX.toFixed(2) + " " + topY.toFixed(2) + "Z";
   const bottomPath = "M28 104H72L" + bottomRight.toFixed(2) + " " + bottomY.toFixed(2) + "L" + bottomLeft.toFixed(2) + " " + bottomY.toFixed(2) + "Z";
   const topSand = $("#hourglassTopSand"), bottomSand = $("#hourglassBottomSand");
   if (topSand.getAttribute("d") !== topPath) topSand.setAttribute("d", topPath);
   if (bottomSand.getAttribute("d") !== bottomPath) bottomSand.setAttribute("d", bottomPath);
+  const stream = $("#hourglassStream"), streamPath = "M50 58V" + bottomY.toFixed(2);
+  if (stream && stream.getAttribute("d") !== streamPath) stream.setAttribute("d", streamPath);
   const isRunning = Date.now() >= hourglassStartsAt.getTime() && remaining > 0;
   $("#hourglass").classList.toggle("is-running", isRunning);
   const hourglassLabel = fraction <= 0 ? "الساعة الرملية فرغت، وصل يوم الميلاد" : "الرمل المتبقي حتى عيد الميلاد";
   if ($("#hourglass").getAttribute("aria-label") !== hourglassLabel) $("#hourglass").setAttribute("aria-label", hourglassLabel);
 }
+const ARRIVAL_FX_KEY = "mariomma-arrival-fx-v1";
+let arrivalFxFresh = false, lastFinalTickSecond = -1, hourglassHeat = -1;
+function storedArrivalFxPlayed() {
+  try { return localStorage.getItem(ARRIVAL_FX_KEY) === "done"; } catch (_) { return false; }
+}
+function markArrivalFxPlayed() {
+  try { localStorage.setItem(ARRIVAL_FX_KEY, "done"); } catch (_) {}
+}
+function setHourglassHeat(heat) {
+  const value = Math.round(Math.max(0, Math.min(1, heat)) * 1000) / 1000;
+  if (value === hourglassHeat) return;
+  hourglassHeat = value;
+  $("#hourglass")?.style.setProperty("--hg-heat", String(value));
+}
+function pulseFinalSecond(secondValue) {
+  if (secondValue === lastFinalTickSecond) return;
+  lastFinalTickSecond = secondValue;
+  const cell = $("#ss")?.closest(".count-cell");
+  if (!cell) return;
+  cell.classList.remove("is-final-tick");
+  void cell.offsetWidth;
+  cell.classList.add("is-final-tick");
+}
 function tick() {
   if (!birthdayAt) { $("#countHint").textContent = "حدّدي موعد عيد الميلاد قبل الإطلاق"; return; }
   if (!started) { const countHint = $("#countHint"), hintText = previewMode ? "وضع المعاينة مفتوح — زر البداية يفتح الرحلة" : "الرسالة هتفتح مع أول دقيقة من يومها"; if (countHint.textContent !== hintText) countHint.textContent = hintText; }
-  const remaining = birthdayAt.getTime() - Date.now();
+  const realRemaining = birthdayAt.getTime() - Date.now();
+  const remaining = arrivalReached() ? 0 : realRemaining;
   const heroHidden = document.body.classList.contains("journey-open");
   if (!heroHidden) updateHourglass(Math.max(0, remaining));
   if (remaining <= 0) {
     const countdown = $(".countdown");
     if (!countdown.classList.contains("is-birthday")) {
+      countdown.classList.remove("is-final-minute");
       countdown.classList.add("is-birthday");
       countdown.replaceChildren();
       countdown.textContent = "النهارده يومك… كل سنة وإنتِ أجمل حاجة ✧";
+    }
+    // لحظة الصفر: نبضة GO وتوهّج الساعة يشتغلوا مرة واحدة بس لكل جهاز، وبعد كده تفضل ثابتة.
+    if (!arrivalFxFresh) {
+      arrivalFxFresh = true;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!storedArrivalFxPlayed() && !reduced) {
+        markArrivalFxPlayed();
+        $("#startBtn").classList.add("is-inviting");
+        setHourglassHeat(1);
+      } else {
+        $("#startBtn").classList.remove("is-inviting");
+        setHourglassHeat(0);
+      }
     }
     $("#countHint").textContent = "الإشارة وصلت… حكايتك بدأت يا مريومه";
     $("#heroIntro").textContent = "Expect the unexpected 😉";
     $("#premiereTicket").classList.add("premiere-live");
     $(".premiere-room").classList.add("premiere-live");
-    $(".premiere-title").innerHTML = "الليلة أخيرًا<br><em>بقت ليكي ✦</em>";
+    const titleNode = $(".premiere-title");
+    if (titleNode.dataset.arrivedTitle !== "1") { titleNode.dataset.arrivedTitle = "1"; titleNode.innerHTML = "دلوقتي تمّت" + "<br>" + "<em>حبيبتي عامها الـ 18 ✦</em>"; }
     $("#startBtn").textContent = "GO";
     if (!previewMode) begin();
     return;
+  }
+  // آخر دقيقة: العد بينبض دهبي كل ثانية وتوهّج الساعة يزيد كل ما الوقت يقرب يخلص.
+  const finalMinute = realRemaining > 0 && realRemaining <= 60000;
+  const countdown = $(".countdown");
+  if (countdown) countdown.classList.toggle("is-final-minute", finalMinute);
+  if (finalMinute) {
+    setHourglassHeat(1 - Math.max(0, realRemaining) / 60000);
+    if (!heroHidden) pulseFinalSecond(Math.max(0, Math.ceil(realRemaining / 1000)) % 60);
+  } else {
+    setHourglassHeat(0);
+    if (lastFinalTickSecond !== -1) { countdown?.querySelectorAll(".count-cell.is-final-tick").forEach(cell => cell.classList.remove("is-final-tick")); lastFinalTickSecond = -1; }
   }
   // Round up to a whole second so the display never shows 00:00:00:00 before the target instant.
   const totalSeconds = Math.max(0, Math.ceil(remaining / 1000));
@@ -683,345 +787,109 @@ const slingshotScene = $('#slingshotScene'), traveler = $('#travelerCharacter'),
 const springCoil = $('#springCoil'), cakeDock = $('#cakeDock'), arrivalPicture = $('#arrivalPicture');
 const flightScreen = $('#flightScreen');
 let fireworksLoop = 0, flightState = 'waiting', launchFrame = 0, dragData = null, travelerDrag = null;
-let arrivalFogStarted = false;
+let arrivalWipeStarted = false;
 
-const FOG_DURATION = 3000;
-const FOG_SOUND_ON = false;         // انتقال الضباب صامت
-const FOG_WIND_VOLUME = 0.13;       // صوت رياح خفيف تحت المشهد
-const FOG_ONCE_PER_SESSION = false; // true = الانتقال يتشغل مرة واحدة بس في الجلسة
+let starWipeRunning = false;
 
-let fogLilySprites = null;
-let fogEffectFrame = 0;
-let fogRunning = false;
-let windAudioCtx = null;
+/* Shooting-star wipe: the sky stars gather into one big star whose glowing trail
+   covers the whole screen while the flight scene swaps to the lit cake, then sweeps off. */
+function runStarWipe(onMidpoint, onComplete = () => {}) {
+  if (starWipeRunning) return;
+  starWipeRunning = true;
+  const wipe = $('#starWipe');
+  const sweep = wipe?.querySelector('.wipe-sweep');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = new Set();
+  let swapped = false, finished = false;
 
-const FOG_SILK = [
-  'rgba(255, 182, 193, ',
-  'rgba(244, 143, 177, ',
-  'rgba(251, 207, 232, ',
-  'rgba(255, 240, 245, '
-];
-
-const FOG_LILY_PALETTES = [
-  { outer: 'rgba(255, 245, 248, ', inner: 'rgba(244, 114, 182, ', stamen: 'rgba(251, 191, 36, ' },
-  { outer: 'rgba(252, 231, 243, ', inner: 'rgba(236, 72, 153, ', stamen: 'rgba(245, 158, 11, ' },
-  { outer: 'rgba(255, 228, 238, ', inner: 'rgba(219, 39, 119, ', stamen: 'rgba(253, 224, 71, ' },
-  { outer: 'rgba(255, 241, 242, ', inner: 'rgba(251, 113, 133, ', stamen: 'rgba(251, 191, 36, ' },
-  { outer: 'rgba(253, 244, 255, ', inner: 'rgba(232, 121, 249, ', stamen: 'rgba(245, 158, 11, ' },
-  { outer: 'rgba(255, 251, 235, ', inner: 'rgba(249, 168, 212, ', stamen: 'rgba(234, 179, 8, ' }
-];
-
-function drawFogLily(c, size, palette, variantIndex) {
-  const styleMode = variantIndex % 3;
-  const tiltY = variantIndex % 2 === 1 ? 0.78 : 1;
-  const rotOffset = (variantIndex * 0.35) % (Math.PI * 2);
-
-  let ctrlOuterX = size * 0.45;
-  let ctrlTipX = size * 0.36;
-  let tipY = -size;
-  let ctrlMidY = -size * 0.55;
-
-  if (styleMode === 1) {
-    ctrlOuterX = size * 0.62;
-    ctrlTipX = size * 0.48;
-    tipY = -size * 0.92;
-    ctrlMidY = -size * 0.48;
-  } else if (styleMode === 2) {
-    ctrlOuterX = size * 0.32;
-    ctrlTipX = size * 0.22;
-    tipY = -size * 1.06;
-    ctrlMidY = -size * 0.62;
-  }
-
-  c.save();
-  c.scale(1, tiltY);
-  c.rotate(rotOffset);
-
-  for (let k = 0; k < 6; k++) {
-    c.save();
-    c.rotate((k * Math.PI * 2) / 6);
-
-    const grad = c.createLinearGradient(0, 0, 0, tipY);
-    grad.addColorStop(0, `${palette.inner}1)`);
-    grad.addColorStop(0.45, `${palette.outer}0.96)`);
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0.92)');
-
-    c.fillStyle = grad;
-    c.beginPath();
-    c.moveTo(0, -2);
-    c.bezierCurveTo(ctrlOuterX, -size * 0.32, ctrlTipX, ctrlMidY, 0, tipY);
-    c.bezierCurveTo(-ctrlTipX, ctrlMidY, -ctrlOuterX, -size * 0.32, 0, -2);
-    c.fill();
-    c.restore();
-  }
-
-  const reach = styleMode === 2 ? size * 0.31 : size * 0.27;
-  for (let s = 0; s < 6; s++) {
-    const ang = (s * Math.PI) / 3 + 0.25 + variantIndex * 0.18;
-    const sx = Math.cos(ang) * reach;
-    const sy = Math.sin(ang) * reach;
-
-    c.strokeStyle = `${palette.stamen}0.9)`;
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(sx, sy);
-    c.stroke();
-
-    c.fillStyle = 'rgba(251, 191, 36, 1)';
-    c.beginPath();
-    c.arc(sx, sy, 2.2, 0, Math.PI * 2);
-    c.fill();
-  }
-
-  c.fillStyle = 'rgba(254, 240, 138, 1)';
-  c.beginPath();
-  c.arc(0, 0, 4, 0, Math.PI * 2);
-  c.fill();
-  c.restore();
-}
-
-function makeFogLilySprites() {
-  return Array.from({ length: FOG_LILY_PALETTES.length * 3 }, (_, idx) => {
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = 116;
-    const c = sprite.getContext('2d');
-    c.translate(58, 58);
-    drawFogLily(c, 42, FOG_LILY_PALETTES[idx % FOG_LILY_PALETTES.length], idx);
-    return sprite;
-  });
-}
-
-function primeWindAudio() {
-  if (!FOG_SOUND_ON) return;
-  try {
-    const AudioCtor = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtor) return;
-    windAudioCtx ??= new AudioCtor();
-    if (windAudioCtx.state === 'suspended') windAudioCtx.resume().catch(() => {});
-  } catch (_) {
-    // الصوت اختياري، وفشل تفعيله لا يوقفش الحكاية.
-  }
-}
-
-// نفعّل السياق عند أول لمسة/ضغطة، قبل ما يوصل المشهد لمرحلة الضباب.
-document.addEventListener('pointerdown', primeWindAudio, { capture: true, passive: true });
-document.addEventListener('keydown', primeWindAudio, { capture: true });
-
-async function startWind() {
-  if (!FOG_SOUND_ON) return;
-  try {
-    primeWindAudio();
-    const ac = windAudioCtx;
-    if (!ac) return;
-    if (ac.state === 'suspended') await ac.resume();
-    if (ac.state !== 'running') return;
-    const t0 = ac.currentTime;
-    const len = Math.floor(ac.sampleRate * 3);
-    const buffer = ac.createBuffer(1, len, ac.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    // ضوضاء بنّية (Brown noise) عشان تطلع شبه الهوا
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-      data[i] = last * 3.5;
-    }
-
-    const src = ac.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-
-    const band = ac.createBiquadFilter();
-    band.type = 'bandpass';
-    band.frequency.value = 480;
-    band.Q.value = 0.7;
-
-    // تذبذب بطيء على الفلتر عشان الهوا يحس إنه بيتحرك ويجي ويروح
-    const lfo = ac.createOscillator();
-    lfo.frequency.value = 0.35;
-    const lfoDepth = ac.createGain();
-    lfoDepth.gain.value = 240;
-    lfo.connect(lfoDepth);
-    lfoDepth.connect(band.frequency);
-
-    const gain = ac.createGain();
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(FOG_WIND_VOLUME, t0 + 1);
-    gain.gain.setValueAtTime(FOG_WIND_VOLUME, t0 + 2);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 3);
-
-    src.connect(band);
-    band.connect(gain);
-    gain.connect(ac.destination);
-
-    src.start(t0);
-    lfo.start(t0);
-    src.stop(t0 + 3.05);
-    lfo.stop(t0 + 3.05);
-  } catch (err) {
-    // الصوت اختياري، فشله ما يوقفش الأنيميشن
-  }
-}
-
-function runRomanticFog(onMidpoint, onComplete = () => {}) {
-  if (fogRunning) return;
-  fogRunning = true;
-  const fog = $('#arrivalFog');
-  const canvas = $('#fogEffectCanvas');
-  const ctx = canvas?.getContext('2d', { alpha: true, desynchronized: true });
-  const weak = innerWidth < 700 || (navigator.hardwareConcurrency || 8) <= 4;
-  const maxDpr = weak ? 1 : 1.35;
-  const step = weak ? 48 : 34;
-  let w = 0, h = 0, dpr = 1, swapped = false, finished = false, frameId = 0;
-  const fallbackTimers = [];
+  const later = (fn, ms) => {
+    const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
+    timers.add(id);
+    return id;
+  };
 
   const finish = () => {
     if (finished) return;
     finished = true;
-    cancelAnimationFrame(frameId);
-    cancelAnimationFrame(fogEffectFrame);
-    fallbackTimers.forEach(clearTimeout);
-    fallbackTimers.length = 0;
-    window.removeEventListener('resize', measure);
+    timers.forEach(clearTimeout);
+    timers.clear();
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    if (ctx) ctx.clearRect(0, 0, w, h);
-    if (canvas) canvas.hidden = true;
-    document.body.classList.remove('fog-running');
-    fogRunning = false;
-    fogEffectFrame = 0;
-    fog?.classList.remove('is-covering', 'is-clearing');
+    document.body.classList.remove('wipe-running');
+    wipe?.classList.remove('is-running', 'is-gathering', 'is-sweeping', 'is-covered', 'is-clearing', 'is-reduced');
+    starWipeRunning = false;
+  };
+
+  const sweepX = () => {
+    if (!sweep) return 0;
+    const m = getComputedStyle(sweep).transform;
+    if (!m || m === 'none') return 0;
+    const nums = m.match(/matrix\(([^)]+)\)/);
+    return nums ? parseFloat(nums[1].split(',')[4]) || 0 : 0;
+  };
+  const coverOpaque = () => {
+    if (!sweep) return true;
+    if (reduced) return true;
+    const x = sweepX();
+    return x >= innerWidth * .05 && x <= innerWidth * .44;
+  };
+
+  const clear = () => {
+    if (finished || !swapped) return;
+    // الغطاء الدهبي لسه مغطّي الشاشة بالكامل هنا، فالتورتة بتجهز من وراه قبل ما الشهاب يكمل ويعدّي.
+    wipe?.classList.add('is-clearing');
     onComplete();
+    later(finish, reduced ? 380 : 1040);
   };
 
-  const switchAtMidpoint = () => {
-    if (swapped) return;
+  const swap = () => {
+    if (swapped || finished) return;
     swapped = true;
+    // الشاشة كلها متغطية بالكامل هنا: تبديل المشهد من الطيران للتورتة بيحصل تحت ذيل الشهاب.
+    wipe?.classList.add('is-covered');
     onMidpoint();
-    fog?.classList.add('is-clearing');
+    const holdStart = performance.now();
+    const minHold = reduced ? 160 : 520;
+    const maxHold = reduced ? 750 : 1500;
+    const waitForCake = () => {
+      if (finished) return;
+      const elapsed = performance.now() - holdStart;
+      const cakeReady = !!(window.birthday3D && window.birthday3D.cake);
+      if (elapsed >= maxHold || (elapsed >= minHold && cakeReady)) clear();
+      else later(waitForCake, 70);
+    };
+    later(waitForCake, minHold);
   };
 
-  function measure() {
-    if (!canvas || !ctx) return;
-    const rect = canvas.getBoundingClientRect();
-    const nextW = Math.max(1, rect.width);
-    const nextH = Math.max(1, rect.height);
-    const nextDpr = Math.min(devicePixelRatio || 1, maxDpr);
-    if (nextW === w && nextH === h && nextDpr === dpr) return;
-    w = nextW;
-    h = nextH;
-    dpr = nextDpr;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
+  const waitForCover = () => {
+    if (finished || swapped) return;
+    if (coverOpaque()) swap();
+    else later(waitForCover, 40);
+  };
 
-  function onVisibilityChange() {
+  const onVisibilityChange = () => {
     if (!document.hidden) return;
-    switchAtMidpoint();
+    wipe?.classList.add('is-covered', 'is-sweeping');
+    swap();
     finish();
-  }
+  };
 
-  fog?.classList.remove('is-clearing');
-  fog?.classList.add('is-covering');
-  document.body.classList.add('fog-running');
+  wipe?.classList.remove('is-gathering', 'is-sweeping', 'is-covered', 'is-clearing', 'is-reduced');
+  wipe?.classList.add('is-running');
+  document.body.classList.add('wipe-running');
   document.addEventListener('visibilitychange', onVisibilityChange);
-
-  if (!ctx || !canvas) {
-    const midpointTimer = setTimeout(() => {
-      switchAtMidpoint();
-      const finishTimer = setTimeout(finish, 1500);
-      fallbackTimers.push(finishTimer);
-    }, FOG_DURATION / 2);
-    fallbackTimers.push(midpointTimer);
+  if (!wipe || !sweep) { later(swap, 300); return; }
+  if (reduced) {
+    wipe.classList.add('is-reduced');
+    later(swap, 60);
     return;
   }
-
-  canvas.hidden = false;
-  measure();
-  window.addEventListener('resize', measure, { passive: true });
-  fogLilySprites ??= makeFogLilySprites();
-  const silkCount = weak ? 16 : 36;
-  const goldCount = weak ? 8 : 18;
-  const lilyCount = weak ? 10 : 24;
-  const silk = Array.from({ length: silkCount }, (_, i) => ({
-    y: i / silkCount, phase: Math.random() * 6, speed: .0015 + Math.random() * .001,
-    amp: .18 + Math.random() * .2, width: 7 + Math.random() * 14,
-    color: FOG_SILK[i % FOG_SILK.length]
-  }));
-  const gold = Array.from({ length: goldCount }, (_, i) => ({
-    y: i / goldCount, phase: Math.random() * 6, speed: .0015 + Math.random() * .001,
-    amp: .2 + Math.random() * .18, width: 1.5 + Math.random() * 2.5
-  }));
-  const lilies = Array.from({ length: lilyCount }, (_, i) => ({
-    x: Math.random(), phase: Math.random() * 6, fall: .75 + Math.random() * .35,
-    size: 17 + Math.random() * 15, rot: Math.random() * 6,
-    speed: (Math.random() - .5) * 2, sprite: i % fogLilySprites.length
-  }));
-  const start = performance.now();
-
-  const draw = now => {
-    const t = now - start;
-    const p = Math.min(1, t / FOG_DURATION);
-    const intensity = Math.pow(Math.max(0, Math.sin(p * Math.PI)), 1.2);
-    ctx.clearRect(0, 0, w, h);
-
-    if (intensity > .01) {
-      ctx.fillStyle = `rgba(255,224,232,${intensity * .86})`;
-      ctx.fillRect(0, 0, w, h);
-      ctx.lineCap = 'round';
-      for (const a of silk) {
-        ctx.beginPath();
-        ctx.lineWidth = a.width * intensity;
-        ctx.strokeStyle = `${a.color}${intensity * .62})`;
-        for (let x = -30; x < w + 30; x += step) {
-          const y = a.y * h
-            + Math.sin(x * .008 + t * a.speed + a.phase) * a.amp * h * intensity
-            + Math.cos(x * .012 - t * a.speed) * a.amp * h * .35 * intensity;
-          x === -30 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (const a of gold) {
-        ctx.beginPath();
-        for (let x = -30; x < w + 30; x += step) {
-          const y = a.y * h
-            + Math.sin(x * .008 - t * a.speed + a.phase) * a.amp * h * intensity
-            + Math.cos(x * .014 + t * a.speed) * a.amp * h * .3 * intensity;
-          x === -30 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.lineWidth = a.width * 2.5;
-        ctx.strokeStyle = `rgba(248,207,95,${intensity * .5})`;
-        ctx.stroke();
-      }
-      ctx.restore();
-      for (const a of lilies) {
-        const q = Math.min(1, p * a.fall);
-        const y = -50 + (h + 100) * q;
-        const x = a.x * w + Math.sin(p * 5 + a.phase) * 24;
-        const d = a.size * 2.1;
-        ctx.save();
-        ctx.globalAlpha = intensity * .9;
-        ctx.translate(x, y);
-        ctx.rotate(a.rot + p * a.speed);
-        ctx.drawImage(fogLilySprites[a.sprite], -d / 2, -d / 2, d, d);
-        ctx.restore();
-      }
-    }
-
-    if (!swapped && p >= .5) switchAtMidpoint();
-    if (p < 1) {
-      frameId = requestAnimationFrame(draw);
-      fogEffectFrame = frameId;
-    } else {
-      finish();
-    }
-  };
-
-  frameId = requestAnimationFrame(draw);
-  fogEffectFrame = frameId;
+  // النجوم بتتجمع في نقطة واحدة، وبعدين الشهاب الكبير يطلع منها ويمسح المشهد بذيله.
+  wipe.classList.add('is-gathering');
+  later(() => {
+    if (finished) return;
+    wipe.classList.add('is-sweeping');
+    waitForCover();
+  }, 560);
 }
 function launchFireworks() {
   if (!fireworksCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1265,8 +1133,8 @@ function setCoil(x1,y1,x2,y2,pull=0){
 function clearCoil(){springCoil.setAttribute('d','');springCoil.style.strokeWidth='';springCoil.style.opacity='';}
 function centerInScene(el){const r=el.getBoundingClientRect(),s=slingshotScene.getBoundingClientRect();return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};}
 function pullReady(dx,dy){
-  const small=slingshotScene.clientWidth<900,pull=Math.hypot(dx,dy),minimum=small?52:104,minX=small?18:52,minY=small?20:45;
-  return pull>=minimum&&dx<=-minX&&dy>=minY;
+  const small=slingshotScene.clientWidth<900,pull=Math.hypot(dx,dy),minimum=small?44:58,minX=small?16:28;
+  return pull>=minimum&&dx<=-minX;
 }
 function updateTether(dx,dy,pull){
   if(!dragData)return;
@@ -1286,7 +1154,7 @@ function resetTravelerLayers(){
 }
 function resetTraveler(){
   flightState='resetting';traveler.classList.remove('is-dragging','is-ready','is-launching');traveler.classList.add('is-resetting');dragData=null;clearCoil();
-  if(window.gsap)gsap.to(traveler,{x:0,y:0,rotation:0,scale:1,duration:.9,ease:'elastic.out(1,.55)',onComplete:()=>{flightState='waiting';traveler.classList.remove('is-resetting');travelerDrag?.update(true);}});
+  if(window.gsap)gsap.to(traveler,{x:0,y:0,rotation:0,scale:1,duration:.72,ease:'elastic.out(1,.55)',onComplete:()=>{flightState='waiting';traveler.classList.remove('is-resetting');travelerDrag?.update(true);}});
   else{traveler.style.transform='';traveler.style.left='';traveler.style.top='';traveler.style.bottom='';flightState='waiting';traveler.classList.remove('is-resetting');}
   resetTravelerLayers();
 }
@@ -1310,20 +1178,20 @@ function revealCakeAfterArrival(){
   requestAnimationFrame(() => window.dispatchEvent(new Event('birthday-stage-visibility')));
   setTimeout(()=>cakeDock.classList.add('prompt-ready'),2700);
 }
-function startArrivalFog(){
-  if(arrivalFogStarted)return;
-  arrivalFogStarted=true;
-  runRomanticFog(revealArrivalScene, revealCakeAfterArrival);
+function startStarWipe(){
+  if(arrivalWipeStarted)return;
+  arrivalWipeStarted=true;
+  runStarWipe(revealArrivalScene, revealCakeAfterArrival);
 }
 function showArrivalSequence(){
   if(flightState==='met')return;
   flightState='met';clearCoil();travelerDrag?.disable();traveler.classList.remove('is-launching','is-dragging','is-ready');
-  const settle=()=>{if(!arrivalFogStarted)startArrivalFog();};
+  const settle=()=>{if(!arrivalWipeStarted)startStarWipe();};
   settle();
 }
 function flyTowardBoy(startX=0,startY=0){
   if(flightState==='launching'||flightState==='met')return;
-  flightState='launching';arrivalFogStarted=false;traveler.classList.remove('is-dragging','is-ready');traveler.classList.add('is-launching');
+  flightState='launching';arrivalWipeStarted=false;traveler.classList.remove('is-dragging','is-ready');traveler.classList.add('is-launching');
   travelerDrag?.disable();
   const sceneRect=slingshotScene.getBoundingClientRect(),girlRect=traveler.getBoundingClientRect(),boyRect=waitingCharacter.getBoundingClientRect();
   const current={x:girlRect.left-sceneRect.left+girlRect.width/2,y:girlRect.top-sceneRect.top+girlRect.height/2};
@@ -1336,7 +1204,13 @@ function flyTowardBoy(startX=0,startY=0){
   const wanted=approachRight?boyRect.right-sceneRect.left+half+8:boyRect.left-sceneRect.left-half-8;
   const destination={x:Math.max(half+6,Math.min(sceneRect.width-half-6,wanted)),y:Math.min(sceneRect.height-girlRect.height*flyScale/2-12,Math.max(targetCenterY,safeCenterY))};
   const dx=destination.x-current.x,dy=destination.y-current.y,endX=startX+dx,endY=startY+dy;
-  const curve=[{x:startX,y:startY},{x:startX+dx*.22-24,y:startY+dy*.18-34},{x:startX+dx*.67+16,y:startY+dy*.62-26},{x:endX,y:endY}];
+  // Gentle arc: lift off softly, float above the straight line, then sink into the landing.
+  const chordX=endX-startX,chordY=endY-startY,chordLen=Math.hypot(chordX,chordY)||1;
+  const normX=(chordX>=0?chordY:-chordY)/chordLen,normY=(chordX>=0?-chordX:chordX)/chordLen;
+  const arc=Math.min(118,Math.max(26,chordLen*.2));
+  const c1={x:startX+chordX*.2+normX*arc*1.06,y:startY+chordY*.2+normY*arc*1.06};
+  const c2={x:startX+chordX*.68+normX*arc*.96,y:startY+chordY*.68+normY*arc*.96};
+  const flightPath="M"+startX.toFixed(1)+" "+startY.toFixed(1)+" C"+c1.x.toFixed(1)+" "+c1.y.toFixed(1)+" "+c2.x.toFixed(1)+" "+c2.y.toFixed(1)+" "+endX.toFixed(1)+" "+endY.toFixed(1);
   const done=()=>{
     clearCoil();
     const landed=traveler.getBoundingClientRect(),gap=6;
@@ -1353,10 +1227,10 @@ function flyTowardBoy(startX=0,startY=0){
   if(!window.gsap||!balloon||!string||!body||!bridge){
     if(window.gsap&&window.MotionPathPlugin){
       gsap.registerPlugin(MotionPathPlugin);
-      setTimeout(startArrivalFog,1750);
-      gsap.to(traveler,{duration:2.25,ease:'power2.inOut',rotation:0,motionPath:{path:curve,curviness:.72},onComplete:done});
+      setTimeout(startStarWipe,2350);
+      gsap.to(traveler,{duration:2.25,ease:'power1.inOut',rotation:0,motionPath:{path:flightPath},onComplete:done});
     }else{
-      traveler.style.transition='transform 2.2s cubic-bezier(.2,.72,.2,1)';traveler.style.transform=`translate(${endX}px,${endY}px)`;setTimeout(startArrivalFog,1700);setTimeout(done,2250);
+      traveler.style.transition='transform 2.2s cubic-bezier(.2,.72,.2,1)';traveler.style.transform=`translate(${endX}px,${endY}px)`;setTimeout(startStarWipe,2150);setTimeout(done,2250);
     }
     return;
   }
@@ -1376,7 +1250,7 @@ function flyTowardBoy(startX=0,startY=0){
   shadow.style.width=(girlRect.width*.66)+'px';
   slingshotScene.append(shadow);
   if(window.MotionPathPlugin)gsap.registerPlugin(MotionPathPlugin);
-  const flyProps=window.MotionPathPlugin?{motionPath:{path:curve,curviness:.72}}:{x:endX,y:endY};
+  const flyProps=window.MotionPathPlugin?{motionPath:{path:flightPath}}:{x:endX,y:endY};
   // one shared state keeps balloon, string and hand glued together whatever the easing does
   const rig={rise:0,lift:0};
   const paint=()=>{
@@ -1387,19 +1261,19 @@ function flyTowardBoy(startX=0,startY=0){
   };
   paint();
   const tl=gsap.timeline();
-  tl.to(rig,{rise,duration:.68,ease:'power2.out',onUpdate:paint},0)
-    .to(balloon,{x:6,duration:.68,ease:'power2.out'},0)
-    .to(balloon,{rotation:-4,duration:.68,ease:'sine.out'},0)
-    .to(traveler,{rotation:-1.6,duration:.68,ease:'sine.out'},0)
-    .to(rig,{lift:lift*.2,duration:.3,ease:'power2.out',onUpdate:paint},.66)
-    .to(rig,{lift,duration:.55,ease:'power2.in',onUpdate:paint},.96)
-    .to(traveler,{rotation:1.8,duration:.55,ease:'sine.inOut'},.96)
-    .to(shadow,{scale:.3,opacity:0,duration:1.25,ease:'power2.in'},.66)
+  tl.to(rig,{rise,duration:.66,ease:"power2.out",onUpdate:paint},0)
+    .to(balloon,{x:5,duration:.66,ease:"power2.out"},0)
+    .to(balloon,{rotation:-3.2,duration:.66,ease:"sine.out"},0)
+    .to(traveler,{rotation:-1.2,duration:.66,ease:"sine.out"},0)
+    .to(rig,{lift:lift*.2,duration:.3,ease:"power2.out",onUpdate:paint},.64)
+    .to(rig,{lift,duration:.56,ease:"power2.in",onUpdate:paint},.94)
+    .to(traveler,{rotation:1.3,duration:.56,ease:"sine.inOut"},.94)
+    .to(shadow,{scale:.3,opacity:0,duration:1.3,ease:"power2.in"},.64)
     .add(()=>{celebrate(10);},1.55)
-    .to(traveler,Object.assign({duration:2.1,ease:'power1.inOut',rotation:0,scale:flyScale,onComplete:done},flyProps),1.62)
-    .add(startArrivalFog,3.22)
-    .to(body,{rotation:3.2,duration:.5,yoyo:true,repeat:2,ease:'sine.inOut'},1.62);
-  setTimeout(()=>shadow.remove(),5800);
+    .to(traveler,Object.assign({duration:2.15,ease:"power1.inOut",rotation:0,scale:flyScale,onComplete:done},flyProps),1.6)
+    .add(startStarWipe,3.5)
+    .to(body,{rotation:2.2,duration:.8,yoyo:true,repeat:2,ease:"sine.inOut"},1.6);
+  setTimeout(()=>shadow.remove(),6200);
   window.__launchTl=tl;
 }function assessTravelerRelease(instance){
   if(flightState!=='dragging'||!dragData)return;
@@ -1417,8 +1291,9 @@ function setupTravelerDrag(){
   function update(e){
     if(!pointer||e.pointerId!==pointer.id)return;
     const scene=slingshotScene.getBoundingClientRect();
-    const dx=Math.max(-pointer.left,Math.min(scene.width-pointer.left-pointer.width,e.clientX-pointer.x));
-    const dy=Math.max(-pointer.top,Math.min(scene.height-pointer.top-pointer.height,e.clientY-pointer.y));
+    const slack=36;
+    const dx=Math.max(-pointer.left-slack,Math.min(scene.width-pointer.left-pointer.width+slack,e.clientX-pointer.x));
+    const dy=Math.max(-pointer.top-slack,Math.min(scene.height-pointer.top-pointer.height+slack,e.clientY-pointer.y));
     pointer.dx=dx;pointer.dy=dy;
     position(dx,dy);
     updateTether(dx,dy,Math.hypot(dx,dy));
@@ -1427,6 +1302,7 @@ function setupTravelerDrag(){
     traveler.style.setProperty('--pull-depth',String(Math.min(1,Math.hypot(dx,dy)/190)));
     springCoil.style.opacity=ready?'0':'1';
   }
+  traveler.addEventListener('dragstart',e=>e.preventDefault());
   traveler.addEventListener('pointerdown',e=>{
     if(flightState!=='waiting'||!e.isPrimary||e.button!==0)return;
     const b=traveler.getBoundingClientRect(),r=slingshotScene.getBoundingClientRect();
@@ -1882,7 +1758,7 @@ async function initializeBirthday3D() {
       const light = new THREE.PointLight('#ff9a46', 1.65, 3.7, 1.7); light.position.y = .14; flame.add(light); group.add(flame); flameGroups.push(flame); flameLights.push(light);
       const flameHit = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false, depthWrite: false }));
       flameHit.position.set(pos.x, baseY + height + .2, pos.z); group.add(flameHit); flameHitTargets.push(flameHit);
-      for (let puffIndex = 0; puffIndex < 3; puffIndex += 1) { const puff = new THREE.Mesh(new THREE.SphereGeometry(.035 + puffIndex * .012, 9, 8), new THREE.MeshBasicMaterial({ color: '#d8cfc1', transparent: true, opacity: .28, depthWrite: false })); puff.position.set(pos.x + (puffIndex - 1) * .025, baseY + height + .12, pos.z); puff.visible = false; group.add(puff); smokeClouds.push({ mesh: puff, baseY: puff.position.y, offset: puffIndex * 90 }); }
+      for (let puffIndex = 0; puffIndex < 4; puffIndex += 1) { const puff = new THREE.Mesh(new THREE.SphereGeometry(.042 + puffIndex * .016, 9, 8), new THREE.MeshBasicMaterial({ color: '#efe6d6', transparent: true, opacity: .42, depthWrite: false })); puff.position.set(pos.x + (puffIndex - 1.5) * .03, baseY + height + .12, pos.z); puff.visible = false; puff.renderOrder = 6; group.add(puff); smokeClouds.push({ mesh: puff, baseY: puff.position.y, baseX: puff.position.x, offset: puffIndex * 115 }); }
       if (i === 0) {
         const bow = new THREE.Group(); bow.position.set(pos.x, baseY + height * .52, pos.z + .08);
         const loop = new THREE.Mesh(new THREE.TorusGeometry(.16, .048, 12, 32, Math.PI * 1.72), redRibbon); loop.scale.set(1.25, .76, .65); loop.rotation.z = .38; bow.add(loop);
@@ -1895,10 +1771,10 @@ async function initializeBirthday3D() {
       }
     });
     let snuffed = false;
-    function extinguishFlame() { if (snuffed) return; snuffed = true; flameGroups.forEach(flame => { flame.visible = false; }); const now = performance.now(); smokeClouds.forEach(cloud => { cloud.mesh.visible = true; cloud.mesh.userData.start = now + cloud.offset; cloud.mesh.userData.baseY = cloud.baseY; }); }
+    function extinguishFlame() { if (snuffed) return; snuffed = true; flameGroups.forEach(flame => { flame.visible = false; }); const now = performance.now(); smokeClouds.forEach(cloud => { cloud.mesh.visible = true; cloud.mesh.userData.start = now + cloud.offset; cloud.mesh.userData.baseY = cloud.baseY; cloud.mesh.userData.baseX = cloud.baseX; }); }
     function update(time) {
       if (!snuffed) { flameGroups.forEach((flame, i) => { const flicker = 1 + Math.sin(time * .012 + i * 1.9) * .16 + Math.sin(time * .031 + i * 1.37) * .09; flame.scale.set(.86 + flicker * .14, .76 + flicker * .24, .86 + flicker * .14); flame.rotation.z = Math.sin(time * .009 + i * 1.4) * .11 + Math.sin(time * .021 + i) * .035; flame.position.x = candlePositions[i].x + Math.sin(time * .008 + i * 2) * .018; flameLights[i].intensity = 1.2 + Math.sin(time * .017 + i) * .4 + Math.sin(time * .037 + i * 2) * .14; }); }
-      else smokeClouds.forEach(cloud => { if (!cloud.mesh.visible) return; const age = (time - cloud.mesh.userData.start) / 900; if (age < 0) return; cloud.mesh.position.y = cloud.mesh.userData.baseY + age * .3; cloud.mesh.scale.setScalar(1 + age * 2); cloud.mesh.material.opacity = Math.max(0, .28 - age * .25); if (age > 1) cloud.mesh.visible = false; });
+      else smokeClouds.forEach(cloud => { if (!cloud.mesh.visible) return; const age = (time - cloud.mesh.userData.start) / 1300; if (age < 0) return; cloud.mesh.position.x = cloud.mesh.userData.baseX + Math.sin((time + cloud.offset) * .006) * .06 * age; cloud.mesh.position.y = cloud.mesh.userData.baseY + age * .42 + age * age * .08; cloud.mesh.scale.setScalar(1 + age * 3.3); cloud.mesh.material.opacity = Math.max(0, .42 * (1 - age) * (1 - age * .35)); if (age > 1) cloud.mesh.visible = false; });
     }
     group.rotation.y = -.12;
     return { group, camera: [0, 2.65, 8.3], target: [0, .18, 0], idle: .045, flameGroups, flameHitTargets, update, extinguish: extinguishFlame };
@@ -1916,6 +1792,8 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     const scene = new THREE.Scene();
     const rect = canvas.getBoundingClientRect();
     const isCake = canvas.id === 'cake3d';
+    // Desktop starts wide so wheel/pinch zoom has real travel up to the fit cap; phones keep their framing.
+    const cakeZoomStart = mobileRenderer ? .86 : .56, cakeZoomMin = mobileRenderer ? .76 : .42;
     const camera = new THREE.PerspectiveCamera(isCake ? 37 : 34, Math.max(1, rect.width) / Math.max(1, rect.height), .1, 80);
     camera.position.set(...model.camera);
     const target = new THREE.Vector3(...model.target); camera.lookAt(target);
@@ -1927,12 +1805,63 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     scene.add(model.group);
     const stage = canvas.parentElement;
     stage.classList.add('has-3d');
-    let width = rect.width, height = rect.height, visible = false, looping = false, dragging = false, pointerStart = null, previous = null, lastTime = 0, zoom = 1, pinching = false, pinchStartDist = 0, pinchStartZoom = 1;
+    let width = rect.width, height = rect.height, visible = false, looping = false, dragging = false, pointerStart = null, previous = null, lastTime = 0, zoom = isCake ? cakeZoomStart : 1, pinching = false, pinchStartDist = 0, pinchStartZoom = 1;
     const zoomMax = isCake ? 1.82 : 1.32;
-    let spinVelocityY = 0, spinVelocityX = 0, lastDragAt = 0;
+    // Fit the cake: measure its bounds once, then cap zoom for the current tilt so the whole cake stays in frame.
+    let cakeFitReady = false;
+    const cakeCenter = new THREE.Vector3();
+    let cakeRadius = 0, cakeHalfH = 0;
+    if (isCake) {
+      try {
+        const savedRy = model.group.rotation.y, savedRx = model.group.rotation.x;
+        model.group.rotation.set(0, 0, 0);
+        model.group.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(model.group);
+        model.group.rotation.set(savedRx, savedRy, 0);
+        model.group.updateMatrixWorld(true);
+        if (!box.isEmpty()) {
+          const size = box.getSize(new THREE.Vector3());
+          box.getCenter(cakeCenter);
+          cakeCenter.y -= size.y * .055;
+          cakeRadius = Math.max(size.x, size.z) * .5 * .97;
+          cakeHalfH = size.y * .5 * 1.02;
+          cakeFitReady = true;
+          target.copy(cakeCenter);
+          cameraOffset.copy(camera.position).sub(target);
+          camera.lookAt(target);
+        }
+      } catch (_) { cakeFitReady = false; }
+    }
+    const fitDir = cameraOffset.clone().normalize();
+    const fitRight = new THREE.Vector3().crossVectors(fitDir, new THREE.Vector3(0, 1, 0)).normalize();
+    const fitUp = new THREE.Vector3().crossVectors(fitRight, fitDir).normalize();
+    const fitEuler = new THREE.Euler(), fitPoint = new THREE.Vector3();
+    const fitDeg = THREE.MathUtils && THREE.MathUtils.degToRad ? THREE.MathUtils.degToRad : (d => d * Math.PI / 180);
+    const cakeFitMargin = .98, cakeFitDist = fitDir.dot(cameraOffset);
+    function cakeFitAt(tilt) {
+      if (!cakeFitReady || width <= 0 || height <= 0) return zoomMax;
+      const tanV = Math.tan(fitDeg(camera.fov) / 2), tanH = tanV * Math.max(.2, camera.aspect);
+      fitEuler.set(tilt, 0, 0);
+      let need = 1;
+      for (let step = 0; step < 16; step++) {
+        const phi = step * Math.PI / 8, rx = Math.cos(phi) * cakeRadius, rz = Math.sin(phi) * cakeRadius;
+        for (let sy = -1; sy <= 1; sy += 2) {
+          fitPoint.set(rx, sy * cakeHalfH, rz).applyEuler(fitEuler);
+          const depth = fitPoint.dot(fitDir);
+          const needV = depth + Math.abs(fitPoint.dot(fitUp)) / (cakeFitMargin * tanV);
+          const needH = depth + Math.abs(fitPoint.dot(fitRight)) / (cakeFitMargin * tanH);
+          if (needV > need) need = needV;
+          if (needH > need) need = needH;
+        }
+      }
+      return Math.min(zoomMax, cakeFitDist / Math.max(.01, need));
+    }
+    const maxZoom = () => (isCake && cakeFitReady ? cakeFitAt(model.group.rotation.x) : zoomMax);
+    let spinVelocityY = 0, spinVelocityX = 0, lastDragAt = 0, appliedZoom = isCake ? cakeZoomStart : 1;
     function applyZoom() {
-      if (isCake) target.y = model.target[1] - Math.max(0, zoom - 1) * .6;
-      camera.position.copy(target).addScaledVector(cameraOffset, 1 / zoom);
+      const z = isCake && cakeFitReady ? Math.min(zoom, cakeFitAt(model.group.rotation.x)) : zoom;
+      appliedZoom = z;
+      camera.position.copy(target).addScaledVector(cameraOffset, 1 / z);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
     }
@@ -1955,6 +1884,10 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
         const friction = Math.pow(.94, dt / 16.67);
         spinVelocityY *= friction; spinVelocityX *= friction;
       }
+      if (isCake && cakeFitReady) {
+        const z = Math.min(zoom, cakeFitAt(model.group.rotation.x));
+        if (Math.abs(z - appliedZoom) > 1e-4) applyZoom();
+      }
       if (model.update) model.update(time);
       renderer.render(scene, camera);
     }
@@ -1967,7 +1900,9 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       const r = canvas.getBoundingClientRect(); width = r.width; height = r.height;
       if (!width || !height) return;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap)); renderer.setSize(width, height, false);
-      camera.aspect = width / height; camera.updateProjectionMatrix(); draw();
+      camera.aspect = width / height; camera.updateProjectionMatrix();
+      if (isCake) zoom = Math.max(cakeZoomMin, Math.min(maxZoom(), zoom));
+      applyZoom(); draw();
     }
     const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas);
     const checkVisibility = () => {
@@ -1991,6 +1926,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       spinVelocityY = Math.max(-.012, Math.min(.012, dx * .012 / elapsed));
       spinVelocityX = Math.max(-.006, Math.min(.006, dy * .008 / elapsed));
       lastDragAt = now;
+      if (isCake && cakeFitReady) { const z = Math.min(zoom, cakeFitAt(model.group.rotation.x)); if (Math.abs(z - appliedZoom) > 1e-4) applyZoom(); }
     }
     canvas.addEventListener('pointerdown', event => { if (pinching || !event.isPrimary) { pressedPoint = null; return; } pressedPoint = { x: event.clientX, y: event.clientY }; }, { passive: true });
     canvas.addEventListener('pointerup', event => {
@@ -2038,7 +1974,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     canvas.addEventListener('touchmove', event => {
       if (!pinching || event.touches.length !== 2) return;
       event.preventDefault();
-      zoom = Math.max(.76, Math.min(zoomMax, pinchStartZoom * touchGap(event.touches) / pinchStartDist));
+      zoom = Math.max(cakeZoomMin, Math.min(maxZoom(), pinchStartZoom * touchGap(event.touches) / pinchStartDist));
       applyZoom(); draw();
     }, { passive: false });
     const releasePinch = event => {
@@ -2050,7 +1986,7 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     canvas.addEventListener('touchcancel', releasePinch, { passive: true });
     canvas.addEventListener('gesturestart', event => { if (isCake) event.preventDefault(); });
     canvas.addEventListener('wheel', event => {
-      event.preventDefault(); zoom = Math.max(.76, Math.min(zoomMax, zoom * (event.deltaY > 0 ? .94 : 1.06)));
+      event.preventDefault(); zoom = Math.max(cakeZoomMin, Math.min(maxZoom(), zoom * (event.deltaY > 0 ? .94 : 1.06)));
       applyZoom(); draw();
     }, { passive: false });
     canvas.addEventListener('keydown', event => {
@@ -2059,8 +1995,8 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       else if (event.key === 'ArrowRight') model.group.rotation.y += step;
       else if (event.key === 'ArrowUp') model.group.rotation.x = Math.min(pitchMax, model.group.rotation.x + step);
       else if (event.key === 'ArrowDown') model.group.rotation.x = Math.max(pitchMin, model.group.rotation.x - step);
-      else if (event.key === '+' || event.key === '=') zoom = Math.min(zoomMax, zoom * 1.08);
-      else if (event.key === '-') zoom = Math.max(.76, zoom * .94);
+      else if (event.key === '+' || event.key === '=') zoom = Math.min(maxZoom(), zoom * 1.08);
+      else if (event.key === '-') zoom = Math.max(cakeZoomMin, zoom * .94);
       else return;
       applyZoom(); event.preventDefault(); draw();
     });
@@ -2115,7 +2051,7 @@ if ('IntersectionObserver' in window) {
   const crosswordWinBurst = $('#crosswordWinBurst'), crosswordFirstO = $('#crosswordFirstO');
   const xoSurprise = $('#xoSurprise'), xoBoard = $('#xoBoard'), xoStatus = $('#xoStatus');
   const closeXoSurprise = $('#closeXoSurprise'), xoWinLine = $('#xoWinLine'), xoWinPath = $('#xoWinPath');
-  const xoWinHearts = $('#xoWinHearts');
+  const xoWinHearts = $('#xoWinHearts'), xoConfetti = $('#xoConfetti');
   const xoVictory = $('#xoVictory'), xoWinTitle = $('#xoWinTitle'), xoWinSubtitle = $('#xoWinSubtitle'), resetXoButton = $('#resetXoGame');
   const xoHeartScore = $('#xoHeartScore');
   const secretSlides = [
@@ -2380,33 +2316,33 @@ if ('IntersectionObserver' in window) {
     target.classList.remove('is-shining');
     void target.offsetWidth;
     target.classList.add('is-shining');
-    const current = target.getBoundingClientRect(), chuteNow = chute.getBoundingClientRect();
-    const carryDx = chuteNow.left + chuteNow.width / 2 - (current.left + current.width / 2);
-    const carryDy = chuteNow.top + chuteNow.height / 2 - (current.top + current.height / 2);
+    const chuteNow = chute.getBoundingClientRect();
+    // Glide left with the carriage, still holding the prize at lift height so it never slips off the claw.
+    const windowWidth = clawWindow.clientWidth;
+    const carryDx = windowWidth * (clamp((hook.offsetWidth / 2 + 3) / windowRect.width * 100) - hookPercent) / 100;
+    const carryMs = motionDuration(timing.carry);
+    hook.style.transition = `transform ${carryMs}ms cubic-bezier(.45,.05,.25,1)`;
+    target.style.transition = `transform ${carryMs}ms cubic-bezier(.45,.05,.25,1)`;
     // The receiver is aligned beneath the carriage's left travel stop.
-    const leftStopPercent = (hook.offsetWidth / 2 + 3) / windowRect.width * 100;
-    const chutePercent = clamp(leftStopPercent);
-    hook.style.transition = `transform ${motionDuration(timing.carry)}ms cubic-bezier(.45,.05,.25,1)`;
-    target.style.transition = `transform ${motionDuration(timing.carry)}ms cubic-bezier(.45,.05,.25,1)`;
-    setHook(chutePercent, false);
-    target.style.transform = `translate3d(${carryDx}px,${liftY + carryDy}px,0) scale(1)`;
-    hookPercent = chutePercent;
+    setHook(clamp((hook.offsetWidth / 2 + 3) / windowRect.width * 100), false);
+    target.style.transform = `translate3d(${carryDx}px,${liftY}px,0) scale(1.04)`;
     await Promise.all([
       waitForTransformEnd(hook, timing.carry),
       waitForTransformEnd(target, timing.carry)
     ]);
     await wait(timing.chutePause);
+    // Settled over the well: only now the claw opens and the prize drops straight down.
     hook.classList.remove('is-closed');
     clawWire.style.transition = `height ${motionDuration(360)}ms ease-out`;
     clawWire.style.height = '22px';
     chute.classList.add('is-open', 'is-receiving');
     if (arcadeButton) arcadeButton.classList.remove('is-pressed');
-    // Sink the prize below the well opening instead of bouncing it on the rim.
-    const finalY = liftY + Math.max(24, chuteNow.bottom - chuteNow.height * 0.38 - current.top);
-    target.style.setProperty('--drop-x', `${carryDx}px`);
+    const dropX = chuteNow.left + chuteNow.width / 2 - (targetBeforeDrop.left + targetBeforeDrop.width / 2);
+    const finalY = Math.max(liftY + 24, chuteNow.bottom - chuteNow.height * 0.38 - targetBeforeDrop.top);
+    target.style.setProperty('--drop-x', `${dropX}px`);
     target.style.setProperty('--drop-y', `${finalY}px`);
     target.style.transition = `transform ${motionDuration(timing.fall)}ms cubic-bezier(.68,.04,.88,.36), opacity ${motionDuration(timing.fall)}ms ease`;
-    target.style.transform = `translate3d(${carryDx}px,${finalY}px,0) scale(.2)`;
+    target.style.transform = `translate3d(${dropX}px,${finalY}px,0) scale(.2)`;
     target.style.opacity = '0';
     await wait(timing.fall);
     target.style.transition = 'none';
@@ -2627,11 +2563,10 @@ if ('IntersectionObserver' in window) {
     if (crosswordStickerCount === 0 && crosswordFirstO) {
       loadDeferredImages(crosswordFirstO);
       crosswordFirstO.hidden = false;
+      crosswordFirstO.setAttribute('aria-hidden', 'false');
       crosswordFirstO.classList.remove('is-visible');
       void crosswordFirstO.offsetWidth;
       crosswordFirstO.classList.add('is-visible');
-    } else if (crosswordFirstO) {
-      hideCrosswordFirstO();
     }
     crosswordStickerCount = Math.min(crosswordStickerCount + 1, crosswordOReactions.length);
     const token = String(crosswordStickerCount) + ':' + reaction.src;
@@ -2662,7 +2597,6 @@ if ('IntersectionObserver' in window) {
     if (!crosswordSticker) return;
     window.clearTimeout(crosswordStickerHideTimer);
     delete crosswordSticker.dataset.reaction;
-    hideCrosswordFirstO();
     crosswordSticker.classList.remove('is-visible');
     crosswordStickerHideTimer = window.setTimeout(() => {
       crosswordSticker.hidden = true;
@@ -2681,11 +2615,6 @@ if ('IntersectionObserver' in window) {
   function showCrosswordWin() {
     loadDeferredImages(crosswordVictory);
     window.clearTimeout(crosswordStickerHideTimer);
-    if (crosswordFirstO) {
-      crosswordFirstO.classList.remove('is-visible');
-      crosswordFirstO.hidden = true;
-      crosswordFirstO.setAttribute('aria-hidden', 'true');
-    }
     if (crosswordSticker) {
       crosswordSticker.classList.remove('is-visible');
       crosswordSticker.hidden = true;
@@ -3006,6 +2935,22 @@ if ('IntersectionObserver' in window) {
     xoWinTitle.textContent = 'YOU WON MY HEART ♥';
     xoVictory.hidden = false;
     loadDeferredImages(xoVictory);
+    if (xoConfetti) {
+      if (reducedMotion.matches) {
+        xoConfetti.replaceChildren();
+      } else {
+        const colors = ['#edc95d', '#f6dc94', '#d5a83c', '#c2576e', '#fff1cf'];
+        xoConfetti.replaceChildren(...Array.from({ length: 36 }, (_, index) => {
+          const piece = document.createElement('i');
+          piece.style.setProperty('--confetti-x', `${Math.random() * 100}%`);
+          piece.style.setProperty('--confetti-delay', `${.15 + Math.random() * .7}s`);
+          piece.style.setProperty('--confetti-duration', `${1.6 + Math.random() * 1.3}s`);
+          piece.style.setProperty('--confetti-color', colors[index % colors.length]);
+          piece.style.setProperty('--confetti-drift', `${(Math.random() * 2 - 1) * 46}px`);
+          return piece;
+        }));
+      }
+    }
     renderXoBoard();
     closeXoSurprise?.focus({ preventScroll: true });
   }
@@ -3086,6 +3031,7 @@ if ('IntersectionObserver' in window) {
     if (xoHeartFlowFrame) cancelAnimationFrame(xoHeartFlowFrame);
     xoHeartFlowFrame = 0;
     xoWinHearts?.replaceChildren();
+    xoConfetti?.replaceChildren();
     if (xoWinPath) {
       xoWinPath.setAttribute('d', '');
       xoWinPath.style.strokeDasharray = '';
@@ -3104,6 +3050,7 @@ if ('IntersectionObserver' in window) {
     xoTurnTimer = 0;
     if (xoHeartFlowFrame) cancelAnimationFrame(xoHeartFlowFrame);
     xoHeartFlowFrame = 0;
+    xoConfetti?.replaceChildren();
     if (xoTurn === 'heart' && !xoWon) xoBusy = false;
     xoSurprise.hidden = true;
     xoSurprise.setAttribute('aria-hidden', 'true');

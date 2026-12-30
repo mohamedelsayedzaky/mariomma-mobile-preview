@@ -843,12 +843,12 @@ body.premiere-body:not(.journey-open) .ticket-name{transform:translateX(-11px);f
 @media(max-width:620px){.slingshot-scene:not(.is-met) .traveler-character{left:12%!important;bottom:18%!important}}
 
 /* The real balloon from the photo leaves her hand when the candles go out. */
-.arrival-balloon-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;z-index:2;transform-origin:16.6% 24.5%;will-change:transform,opacity}
-.arrival-picture.balloon-release>.arrival-balloon-photo{animation:balloon-photo-release 3.2s cubic-bezier(.25,.55,.3,1) both}
+.arrival-balloon-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;z-index:2;transform-origin:16.6% 24.5%}
 @keyframes balloon-photo-release{
   0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}
-  14%{transform:translate(-1.5%,-4%) rotate(-4deg) scale(1.02);opacity:1}
-  70%{opacity:1}
+  16%{transform:translate(-2%,-6%) rotate(-5deg) scale(1.03);opacity:1}
+  45%{transform:translate(-10%,-34%) rotate(2deg) scale(1);opacity:1}
+  72%{transform:translate(-19%,-72%) rotate(7deg) scale(.96);opacity:1}
   100%{transform:translate(-30%,-118%) rotate(11deg) scale(.9);opacity:0}
 }
 .cake-dock #cakeHint{display:none!important}
@@ -1656,7 +1656,7 @@ body :is(button,button *) {
 .crossword-win-burst img{display:block;width:min(250px,54vw);max-height:250px;aspect-ratio:1;object-fit:cover;border-radius:15px;mix-blend-mode:screen}
 .crossword-win-burst span{font:500 clamp(17px,3vw,29px)/1.35 var(--sans);white-space:nowrap}
 .crossword-confetti{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
-.crossword-confetti i{position:absolute;top:-18px;left:var(--confetti-x);width:5px;height:12px;border-radius:4px;background:var(--confetti-color);box-shadow:0 0 10px var(--confetti-color);opacity:0;animation:crossword-confetti-fall var(--confetti-duration) ease-in var(--confetti-delay) both}
+.crossword-confetti i{position:absolute;top:-18px;left:var(--confetti-x);width:5px;height:12px;border-radius:4px;background:var(--confetti-color);box-shadow:0 0 10px var(--confetti-color);opacity:0;animation:crossword-confetti-fall var(--confetti-duration) ease-in var(--confetti-delay) infinite}
 .crossword-surprise.is-won .crossword-cell{border-color:#e9c779;box-shadow:0 0 17px #e9c77932,inset 0 0 13px #e9c77915}
 .crossword-surprise.is-won .crossword-cell.is-heart-input{box-shadow:0 0 9px #ed7f9b26,inset 0 0 10px #e7c66715}
 @keyframes crossword-enter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
@@ -1933,7 +1933,7 @@ body :is(button,button *) {
 .crossword-victory-art-caption{display:inline-block;width:max-content;max-width:100%;margin:-2px 0 0;padding:0;border:0;border-radius:0;background:none!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;color:#f6d9c4;font:italic 600 clamp(23px,5vw,37px)/1.12 'Playfair Display',Georgia,serif;text-shadow:0 0 10px #f0c98d78,0 0 25px #df9ca455}
 .crossword-victory-art-caption span{color:#f3c978;text-shadow:0 0 11px #e5c36f}
 @keyframes crossword-art-breathe{50%{transform:translateY(-2px)}}
-.crossword-surprise.is-won .crossword-win-burst{left:auto;right:max(16px,env(safe-area-inset-right));top:max(70px,calc(env(safe-area-inset-top) + 54px));width:auto;max-width:min(300px,36vw);direction:ltr;flex-direction:row;justify-content:flex-end;text-align:left;transform:none}
+.crossword-surprise.is-won .crossword-win-burst{left:max(16px,env(safe-area-inset-left));right:auto;top:max(70px,calc(env(safe-area-inset-top) + 54px));width:auto;max-width:min(300px,36vw);direction:ltr;flex-direction:row;justify-content:flex-start;text-align:left;transform:none}
 .crossword-surprise.is-won .crossword-win-burst.is-visible{transform:none}
 .last-page-form textarea::placeholder{animation:last-page-cursor-blink 1.05s steps(2,start) infinite}
 @keyframes last-page-cursor-blink{50%{opacity:.18}}
@@ -1970,7 +1970,7 @@ body :is(button,button *) {
   .crossword-victory-art-wrap{width:min(230px,62vw)}
   .crossword-victory-art-caption{font-size:clamp(22px,6vw,30px)}
   .crossword-first-o{width:min(214px,48vw)}
-  .crossword-surprise.is-won .crossword-win-burst{width:auto;max-width:min(240px,58vw);left:auto;right:max(9px,env(safe-area-inset-right));top:max(64px,calc(env(safe-area-inset-top) + 48px));direction:ltr;flex-direction:row;justify-content:flex-end;text-align:left}
+  .crossword-surprise.is-won .crossword-win-burst{width:auto;max-width:min(240px,58vw);left:max(9px,env(safe-area-inset-left));right:auto;top:max(64px,calc(env(safe-area-inset-top) + 48px));direction:ltr;flex-direction:row;justify-content:flex-start;text-align:left}
 }
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 .birthday-last-page{width:100%;height:100svh;max-width:100vw;max-height:100svh;overflow-x:hidden;overscroll-behavior:contain}
@@ -2504,7 +2504,7 @@ img{-webkit-user-drag:none}
 
 /* 3. XO victory confetti (gold + rose pieces falling over the overlay). */
 .xo-confetti{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none}
-.xo-confetti i{position:absolute;top:-18px;left:var(--confetti-x);width:6px;height:13px;border-radius:4px;background:var(--confetti-color);box-shadow:0 0 8px var(--confetti-color);opacity:0;animation:xo-confetti-fall var(--confetti-duration) cubic-bezier(.25,.6,.4,1) var(--confetti-delay) both}
+.xo-confetti i{position:absolute;top:-18px;left:var(--confetti-x);width:6px;height:13px;border-radius:4px;background:var(--confetti-color);box-shadow:0 0 8px var(--confetti-color);opacity:0;animation:xo-confetti-fall var(--confetti-duration) cubic-bezier(.25,.6,.4,1) var(--confetti-delay) infinite}
 @keyframes xo-confetti-fall{
   0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}
   10%{opacity:1}
@@ -2542,31 +2542,3 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 }
 @media(prefers-reduced-motion:reduce){.hourglass-wrap::before,.hourglass-svg{transition:none}}
 .traveler-character,.traveler-character *{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
-
-/* Round 12: burgundy damask envelope artwork; ornaments light in a wave from the seal. */
-.birthday-envelope{transform-style:flat;perspective:none}
-.envelope-art{position:absolute;inset:auto;left:50%;top:50%;z-index:1;width:max(100%,calc(100svh * 1080 / 2400));aspect-ratio:1080/2400;transform:translate(-50%,-50%);overflow:hidden;border-radius:clamp(10px,1.8vw,20px);background:#1f0509;--seal-x:49.81%;--seal-y:47.67%;--seal-w:34.81%}
-@media(min-aspect-ratio:1/1){.envelope-art{width:max(100%,calc(100svh * 16 / 9));aspect-ratio:16/9;--seal-x:50%;--seal-y:48%;--seal-w:21.5%}}
-.envelope-art-base,.envelope-art-glow{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;pointer-events:none}
-.envelope-art picture img{display:block;width:100%;height:100%;object-fit:fill;pointer-events:none}
-.envelope-art-base{z-index:0}
-.envelope-art-glow{z-index:1;opacity:0}
-.birthday-envelope.is-engraving .envelope-art-glow{animation:envelope-ring-light .42s ease-out both;animation-delay:calc(var(--ring-i,0) * .105s + .03s)}
-@keyframes envelope-ring-light{0%{opacity:0}62%{opacity:1}100%{opacity:.86}}
-.envelope-art .envelope-seal-control{left:var(--seal-x);top:var(--seal-y);width:var(--seal-w);height:auto;aspect-ratio:1/1;border:0;border-radius:50%;background:none;box-shadow:none;transform:translate(-50%,-50%);animation:seal-invitation-pulse 2.8s ease-in-out infinite;pointer-events:auto}
-.envelope-art .envelope-seal-control:before{display:none}
-.envelope-art .envelope-seal-control:after{content:"";position:absolute;z-index:0;inset:-34%;border:0;border-radius:50%;background:radial-gradient(circle,#ffe4a4b8 0%,#f5c56e85 32%,#dd9c3f42 56%,transparent 72%);box-shadow:none;opacity:.42;pointer-events:none;animation:seal-halo-pulse 2.8s ease-in-out infinite}
-.envelope-art .seal-art{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;pointer-events:none}
-.envelope-art .envelope-seal-control .seal-progress{z-index:2;inset:-20%;width:140%;height:140%}
-@keyframes seal-invitation-pulse{0%,100%{scale:1}50%{scale:1.045}}
-@media(prefers-reduced-motion:reduce){.birthday-envelope.is-engraving .envelope-art-glow{animation:none;opacity:.86}}
-@media (max-width:900px),(pointer:coarse){
-  .birthday-envelope:not(.is-opening):not(.is-open) .envelope-art .envelope-seal-control{animation:seal-glow-pulse 2.8s ease-in-out infinite!important}
-  .birthday-envelope.is-near-open:not(.is-opening):not(.is-open) .envelope-art .envelope-seal-control{animation-duration:2.15s!important}
-}
-@keyframes seal-glow-pulse{0%,100%{opacity:1;scale:1}50%{opacity:.86;scale:1.045}}
-@media(prefers-reduced-motion:reduce){.envelope-art .envelope-seal-control,.envelope-art .envelope-seal-control:after{animation:none!important}}
-/* Round 12 fixes: paper must sit above the full-bleed artwork; the seal stays lit until the paper covers it so the erased base patch never shows. */
-.birthday-envelope .birthday-paper{z-index:3}
-@keyframes seal-lift{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.14)}100%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}}
-.birthday-envelope.is-open .envelope-art .envelope-seal-control{transition-delay:.36s}

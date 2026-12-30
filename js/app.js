@@ -116,7 +116,7 @@ deferOffscreenImages();
 function preloadSection(selector) {
   const root = $(selector);
   if (!root) return Promise.resolve();
-  const images = [...root.querySelectorAll('img[data-src], img[loading="lazy"]')];
+  const images = [...root.querySelectorAll('img[data-src]')];
   if (!images.length) return Promise.resolve();
   const waits = images.map(image => new Promise(resolve => {
     image.loading = 'eager';
@@ -1377,24 +1377,50 @@ function extinguish() {
   $('#flame')?.classList.add('out'); flightScreen.classList.add('candles-out'); flightScreen.classList.remove('candle-night'); window.birthday3D?.cake?.extinguish();
   const clawNavItem = journeyDockItems.find(item => item.dataset.dock === 'claw');
   if (clawNavItem) { clawNavItem.disabled = false; clawNavItem.setAttribute('aria-disabled', 'false'); }
-  slingshotScene.classList.add('wish-made'); arrivalPicture.classList.add('balloon-release'); celebrate(45);
+  slingshotScene.classList.add('wish-made'); celebrate(45);
+  window.setTimeout(() => arrivalPicture.classList.add('balloon-release'), 320);
 }
 async function startBlowDetection() {
-  if(candleOut)return;
-  if(micFrame){extinguish();return;}
+  if (candleOut) return;
+  if (micFrame) return;
   if (!navigator.mediaDevices?.getUserMedia) { $('#cakeHint').textContent = 'المتصفح ده مش بيدعم المايك. جرّبي فتح الموقع في Chrome أو Edge.'; return; }
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const Audio = window.AudioContext || window.webkitAudioContext; micContext = new Audio();
-    const source = micContext.createMediaStreamSource(micStream), analyser = micContext.createAnalyser(); analyser.fftSize = 1024; source.connect(analyser);
-    const samples = new Uint8Array(analyser.fftSize); let aboveSince = 0;
-    $('#blowBtn').classList.add('is-listening'); $('#blowBtn').textContent = 'انفخي… أو اضغطي للإطفاء';
-    $('#cakeHint').textContent = 'بنسمع النفخة لحظيًا عشان نطفي الشمعة؛ الصوت مش بيتسجل.';
+    const source = micContext.createMediaStreamSource(micStream), analyser = micContext.createAnalyser();
+    analyser.fftSize = 2048; analyser.smoothingTimeConstant = .25;
+    source.connect(analyser);
+    const wave = new Uint8Array(analyser.fftSize);
+    const spectrum = new Float32Array(analyser.frequencyBinCount);
+    const binHz = micContext.sampleRate / analyser.fftSize;
+    const lowBin = Math.max(2, Math.round(320 / binHz));
+    const hiBin = Math.min(analyser.frequencyBinCount - 1, Math.round(4200 / binHz));
+    const winBin = Math.max(lowBin + 1, Math.round(1000 / binHz));
+    let aboveSince = 0;
+    $('#blowBtn').classList.add('is-listening'); $('#blowBtn').textContent = 'انفخي في المايك…';
+    $('#cakeHint').textContent = 'بنسمع النفخة لحظيًا عشان نطفي الشمعة؛ أي صوت تاني مش هيطفيها. الصوت مش بيتسجل.';
+    // A blow is sustained low-band air noise; windowed spectral flatness rejects tonal sounds (speech/music/hums).
+    const looksLikeBlow = (rms) => {
+      if (rms <= .07) return false;
+      analyser.getFloatFrequencyData(spectrum);
+      let low = 0, mid = 0, sumDbW = 0, sumLinW = 0;
+      for (let i = 1; i <= hiBin; i += 1) {
+        const lin = Math.pow(10, spectrum[i] / 20);
+        if (i <= lowBin) low += lin; else mid += lin;
+        if (i >= winBin) { sumDbW += spectrum[i]; sumLinW += lin; }
+      }
+      const nW = hiBin - winBin + 1;
+      const geoW = Math.exp((sumDbW / nW) * Math.LN10 / 20);
+      const flatWin = (sumLinW / nW) / Math.max(.0001, geoW);
+      return low / Math.max(.0001, low + mid) > .25 && flatWin < 2.8;
+    };
     const listen = (now) => {
-      if (candleOut || !micContext) return; analyser.getByteTimeDomainData(samples);
-      let energy = 0; for (let i = 0; i < samples.length; i += 1) { const d = (samples[i] - 128) / 128; energy += d * d; }
-      const rms = Math.sqrt(energy / samples.length);
-      if (rms > .105) { if (!aboveSince) aboveSince = now; if (now - aboveSince > 260) { extinguish(); return; } } else aboveSince = 0;
+      if (candleOut || !micContext) return;
+      analyser.getByteTimeDomainData(wave);
+      let energy = 0; for (let i = 0; i < wave.length; i += 1) { const d = (wave[i] - 128) / 128; energy += d * d; }
+      const rms = Math.sqrt(energy / wave.length);
+      if (looksLikeBlow(rms)) { if (!aboveSince) aboveSince = now; if (now - aboveSince > 300) { extinguish(); return; } }
+      else aboveSince = 0;
       micFrame = requestAnimationFrame(listen);
     };
     micFrame = requestAnimationFrame(listen);
@@ -1404,8 +1430,8 @@ async function startBlowDetection() {
     $('#blowBtn').classList.remove('is-listening'); $('#blowBtn').textContent = 'حاولي تاني';
   }
 }
-$('#blowBtn').addEventListener('click', () => { if (candleOut) navigateJourney('claw'); else extinguish(); });
-$('#candle')?.addEventListener('click', extinguish);
+$('#blowBtn').addEventListener('click', () => { if (candleOut) navigateJourney('claw'); else startBlowDetection(); });
+$('#candle')?.addEventListener('click', startBlowDetection);
 $('#wishForm').addEventListener('submit', (event) => {
   event.preventDefault(); const wish = $('#wishText').value.trim(); if (!wish) return;
   try { localStorage.setItem('mariamBirthdayWish', JSON.stringify({ wish, createdAt: new Date().toISOString() })); } catch (_) { /* may be disabled */ }
@@ -1792,8 +1818,8 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     const scene = new THREE.Scene();
     const rect = canvas.getBoundingClientRect();
     const isCake = canvas.id === 'cake3d';
-    // Desktop starts wide so wheel/pinch zoom has real travel up to the fit cap; phones keep their framing.
-    const cakeZoomStart = mobileRenderer ? .86 : .56, cakeZoomMin = mobileRenderer ? .76 : .42;
+    // Restore the original cake framing: start at zoom 1 with a .76-1.82 wheel/pinch range on every device.
+    const cakeZoomStart = 1, cakeZoomMin = .76;
     const camera = new THREE.PerspectiveCamera(isCake ? 37 : 34, Math.max(1, rect.width) / Math.max(1, rect.height), .1, 80);
     camera.position.set(...model.camera);
     const target = new THREE.Vector3(...model.target); camera.lookAt(target);
@@ -1807,59 +1833,10 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
     stage.classList.add('has-3d');
     let width = rect.width, height = rect.height, visible = false, looping = false, dragging = false, pointerStart = null, previous = null, lastTime = 0, zoom = isCake ? cakeZoomStart : 1, pinching = false, pinchStartDist = 0, pinchStartZoom = 1;
     const zoomMax = isCake ? 1.82 : 1.32;
-    // Fit the cake: measure its bounds once, then cap zoom for the current tilt so the whole cake stays in frame.
-    let cakeFitReady = false;
-    const cakeCenter = new THREE.Vector3();
-    let cakeRadius = 0, cakeHalfH = 0;
-    if (isCake) {
-      try {
-        const savedRy = model.group.rotation.y, savedRx = model.group.rotation.x;
-        model.group.rotation.set(0, 0, 0);
-        model.group.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(model.group);
-        model.group.rotation.set(savedRx, savedRy, 0);
-        model.group.updateMatrixWorld(true);
-        if (!box.isEmpty()) {
-          const size = box.getSize(new THREE.Vector3());
-          box.getCenter(cakeCenter);
-          cakeCenter.y -= size.y * .055;
-          cakeRadius = Math.max(size.x, size.z) * .5 * .97;
-          cakeHalfH = size.y * .5 * 1.02;
-          cakeFitReady = true;
-          target.copy(cakeCenter);
-          cameraOffset.copy(camera.position).sub(target);
-          camera.lookAt(target);
-        }
-      } catch (_) { cakeFitReady = false; }
-    }
-    const fitDir = cameraOffset.clone().normalize();
-    const fitRight = new THREE.Vector3().crossVectors(fitDir, new THREE.Vector3(0, 1, 0)).normalize();
-    const fitUp = new THREE.Vector3().crossVectors(fitRight, fitDir).normalize();
-    const fitEuler = new THREE.Euler(), fitPoint = new THREE.Vector3();
-    const fitDeg = THREE.MathUtils && THREE.MathUtils.degToRad ? THREE.MathUtils.degToRad : (d => d * Math.PI / 180);
-    const cakeFitMargin = .98, cakeFitDist = fitDir.dot(cameraOffset);
-    function cakeFitAt(tilt) {
-      if (!cakeFitReady || width <= 0 || height <= 0) return zoomMax;
-      const tanV = Math.tan(fitDeg(camera.fov) / 2), tanH = tanV * Math.max(.2, camera.aspect);
-      fitEuler.set(tilt, 0, 0);
-      let need = 1;
-      for (let step = 0; step < 16; step++) {
-        const phi = step * Math.PI / 8, rx = Math.cos(phi) * cakeRadius, rz = Math.sin(phi) * cakeRadius;
-        for (let sy = -1; sy <= 1; sy += 2) {
-          fitPoint.set(rx, sy * cakeHalfH, rz).applyEuler(fitEuler);
-          const depth = fitPoint.dot(fitDir);
-          const needV = depth + Math.abs(fitPoint.dot(fitUp)) / (cakeFitMargin * tanV);
-          const needH = depth + Math.abs(fitPoint.dot(fitRight)) / (cakeFitMargin * tanH);
-          if (needV > need) need = needV;
-          if (needH > need) need = needH;
-        }
-      }
-      return Math.min(zoomMax, cakeFitDist / Math.max(.01, need));
-    }
-    const maxZoom = () => (isCake && cakeFitReady ? cakeFitAt(model.group.rotation.x) : zoomMax);
+    const maxZoom = () => zoomMax;
     let spinVelocityY = 0, spinVelocityX = 0, lastDragAt = 0, appliedZoom = isCake ? cakeZoomStart : 1;
     function applyZoom() {
-      const z = isCake && cakeFitReady ? Math.min(zoom, cakeFitAt(model.group.rotation.x)) : zoom;
+      const z = Math.max(cakeZoomMin, Math.min(zoomMax, zoom));
       appliedZoom = z;
       camera.position.copy(target).addScaledVector(cameraOffset, 1 / z);
       camera.lookAt(target);
@@ -1883,10 +1860,6 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
         model.group.rotation.x = Math.max(pitchMin, Math.min(pitchMax, model.group.rotation.x + spinVelocityX * dt));
         const friction = Math.pow(.94, dt / 16.67);
         spinVelocityY *= friction; spinVelocityX *= friction;
-      }
-      if (isCake && cakeFitReady) {
-        const z = Math.min(zoom, cakeFitAt(model.group.rotation.x));
-        if (Math.abs(z - appliedZoom) > 1e-4) applyZoom();
       }
       if (model.update) model.update(time);
       renderer.render(scene, camera);
@@ -1926,7 +1899,6 @@ function mountThreeStage(THREE, canvas, model, flameClick) {
       spinVelocityY = Math.max(-.012, Math.min(.012, dx * .012 / elapsed));
       spinVelocityX = Math.max(-.006, Math.min(.006, dy * .008 / elapsed));
       lastDragAt = now;
-      if (isCake && cakeFitReady) { const z = Math.min(zoom, cakeFitAt(model.group.rotation.x)); if (Math.abs(z - appliedZoom) > 1e-4) applyZoom(); }
     }
     canvas.addEventListener('pointerdown', event => { if (pinching || !event.isPrimary) { pressedPoint = null; return; } pressedPoint = { x: event.clientX, y: event.clientY }; }, { passive: true });
     canvas.addEventListener('pointerup', event => {
@@ -2341,7 +2313,7 @@ if ('IntersectionObserver' in window) {
     const finalY = Math.max(liftY + 24, chuteNow.bottom - chuteNow.height * 0.38 - targetBeforeDrop.top);
     target.style.setProperty('--drop-x', `${dropX}px`);
     target.style.setProperty('--drop-y', `${finalY}px`);
-    target.style.transition = `transform ${motionDuration(timing.fall)}ms cubic-bezier(.68,.04,.88,.36), opacity ${motionDuration(timing.fall)}ms ease`;
+    target.style.transition = `transform ${motionDuration(timing.fall)}ms cubic-bezier(.68,.04,.88,.36), opacity ${motionDuration(150)}ms ease ${motionDuration(Math.max(0, timing.fall - 150))}ms`;
     target.style.transform = `translate3d(${dropX}px,${finalY}px,0) scale(.2)`;
     target.style.opacity = '0';
     await wait(timing.fall);
@@ -2622,16 +2594,19 @@ if ('IntersectionObserver' in window) {
       crosswordSticker.parentElement?.classList.remove('has-sticker');
     }
     crosswordSurprise?.classList.add('is-won');
+    hideCrosswordFirstO();
     crosswordVictory.hidden = false;
     crosswordStatus.textContent = '';
     crosswordInputs.forEach(input => { input.disabled = true; });
     showCrosswordWinBurst();
     const colors = ['#f76b92', '#f3cb6c', '#ac8cff', '#71d9d2', '#fff0d9'];
-    crosswordConfetti.replaceChildren(...Array.from({ length: 34 }, (_, index) => {
+    const pieceCount = matchMedia('(pointer:coarse)').matches ? 22 : 34;
+    crosswordConfetti.replaceChildren(...Array.from({ length: pieceCount }, (_, index) => {
       const piece = document.createElement('i');
+      const duration = 4.8 + Math.random() * 3.6;
       piece.style.setProperty('--confetti-x', `${Math.random() * 100}%`);
-      piece.style.setProperty('--confetti-delay', `${Math.random() * .55}s`);
-      piece.style.setProperty('--confetti-duration', `${1.4 + Math.random() * 1.2}s`);
+      piece.style.setProperty('--confetti-delay', `${-(Math.random() * duration)}s`);
+      piece.style.setProperty('--confetti-duration', `${duration}s`);
       piece.style.setProperty('--confetti-color', colors[index % colors.length]);
       return piece;
     }));
@@ -2940,13 +2915,15 @@ if ('IntersectionObserver' in window) {
         xoConfetti.replaceChildren();
       } else {
         const colors = ['#edc95d', '#f6dc94', '#d5a83c', '#c2576e', '#fff1cf'];
-        xoConfetti.replaceChildren(...Array.from({ length: 36 }, (_, index) => {
+        const pieceCount = matchMedia('(pointer:coarse)').matches ? 22 : 36;
+        xoConfetti.replaceChildren(...Array.from({ length: pieceCount }, (_, index) => {
           const piece = document.createElement('i');
+          const duration = 5 + Math.random() * 3.5;
           piece.style.setProperty('--confetti-x', `${Math.random() * 100}%`);
-          piece.style.setProperty('--confetti-delay', `${.15 + Math.random() * .7}s`);
-          piece.style.setProperty('--confetti-duration', `${1.6 + Math.random() * 1.3}s`);
+          piece.style.setProperty('--confetti-delay', `${-(Math.random() * duration)}s`);
+          piece.style.setProperty('--confetti-duration', `${duration}s`);
           piece.style.setProperty('--confetti-color', colors[index % colors.length]);
-          piece.style.setProperty('--confetti-drift', `${(Math.random() * 2 - 1) * 46}px`);
+          piece.style.setProperty('--confetti-drift', `${(Math.random() * 2 - 1) * 30}px`);
           return piece;
         }));
       }

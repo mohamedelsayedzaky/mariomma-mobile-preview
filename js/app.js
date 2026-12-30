@@ -12,6 +12,8 @@ function loadDeferredImages(root) {
       image.src = image.dataset.src;
       image.removeAttribute('data-src');
     }
+    // Kick off off-main-thread decoding immediately so the image is ready before it is painted.
+    if (image.decode) image.decode().catch(() => {});
   });
 }
 function openGalaxyGallery(setId) {
@@ -26,7 +28,7 @@ function openGalaxyGallery(setId) {
     document.body.append(overlay);
     overlay.querySelector('.galaxy-close').addEventListener('click', closeGalaxyGallery);
   }
-  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-8`;
+  overlay.querySelector('iframe').src = `galaxy.html?set=${encodeURIComponent(setId || 'galaxy-heart')}&v=mobile-preview-9`;
   overlay.classList.add('is-open');
   overlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('galaxy-open');
@@ -97,35 +99,40 @@ function seedStars() {
 }
 seedStars();
 function deferOffscreenImages() {
-  const images = [...document.querySelectorAll('img[data-src]')];
+  const images = [...document.querySelectorAll('img[data-src], img[loading="lazy"][src]')];
   const loadImage = image => {
-    image.src = image.dataset.src;
-    image.removeAttribute('data-src');
+    image.loading = 'eager';
+    if (image.dataset.src) {
+      image.src = image.dataset.src;
+      image.removeAttribute('data-src');
+    }
+    if (image.decode) image.decode().catch(() => {});
   };
   if (!('IntersectionObserver' in window)) { images.forEach(loadImage); return; }
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      if (entry.target.dataset.src) loadImage(entry.target);
+      loadImage(entry.target);
       observer.unobserve(entry.target);
     });
-  }, { rootMargin: matchMedia('(max-width: 820px)').matches ? '120px 0px' : '300px 0px' });
+  }, { rootMargin: matchMedia('(max-width: 820px)').matches ? '360px 0px' : '500px 0px' });
   images.forEach(image => observer.observe(image));
 }
 deferOffscreenImages();
 function preloadSection(selector) {
   const root = $(selector);
   if (!root) return Promise.resolve();
-  const images = [...root.querySelectorAll('img[data-src]')];
+  // Warm both deferred (data-src) and native lazy images so a section never reveals undecoded art.
+  const images = [...root.querySelectorAll('img[data-src], img[loading="lazy"][src]')];
   if (!images.length) return Promise.resolve();
   const waits = images.map(image => new Promise(resolve => {
-    image.loading = 'eager';
-    if (image.complete && image.naturalWidth) { if (image.decode) image.decode().catch(() => {}); resolve(); return; }
     let done = false;
     const finish = () => { if (done) return; done = true; if (image.decode) image.decode().catch(() => {}); resolve(); };
+    if (image.complete && image.naturalWidth && !image.dataset.src) { finish(); return; }
     image.addEventListener('load', finish, { once: true });
     image.addEventListener('error', finish, { once: true });
     window.setTimeout(finish, 7000);
+    image.loading = 'eager';
     if (image.dataset.src) { image.src = image.dataset.src; image.removeAttribute('data-src'); }
   }));
   return Promise.race([Promise.all(waits), new Promise(resolve => window.setTimeout(resolve, 7000))]);
@@ -133,8 +140,9 @@ function preloadSection(selector) {
 function preloadAsset(url) {
   return new Promise(resolve => {
     const image = new Image();
+    image.decoding = 'async';
     let settled = false;
-    const finish = () => { if (settled) return; settled = true; resolve(); };
+    const finish = () => { if (settled) return; settled = true; if (image.decode) image.decode().catch(() => {}); resolve(); };
     image.onload = finish; image.onerror = finish;
     window.setTimeout(finish, 8000);
     image.src = url;
@@ -144,8 +152,11 @@ function prefetchFont(url) {
   try { fetch(url, { cache: 'force-cache' }).catch(() => {}); } catch (_) {}
 }
 // Warm the following screens in the background once the premiere screen is settled, so opening the journey shows images immediately.
+let journeyPrimeStarted = false;
+let journeyPrimeScheduled = false;
 async function primeJourneyMedia() {
-  if (started || navigator.connection?.saveData) return;
+  if (journeyPrimeStarted || navigator.connection?.saveData) return;
+  journeyPrimeStarted = true;
   await Promise.all([preloadSection('#startResponse'), preloadSection('#birthdayWelcome')]);
   prefetchFont('assets/fonts/Tajawal-Regular.ttf');
   const steps = [
@@ -156,20 +167,23 @@ async function primeJourneyMedia() {
     () => preloadSection('#crosswordSurprise'),
     () => preloadSection('#xoSurprise')
   ];
-  for (const step of steps) {
-    if (started) return;
-    await step();
-  }
+  for (const step of steps) await step();
 }
 function scheduleJourneyPrime() {
+  if (journeyPrimeScheduled) return;
+  journeyPrimeScheduled = true;
   const startWhenIdle = () => {
+    if (journeyPrimeStarted) return;
     const run = () => { if (!document.hidden) primeJourneyMedia(); };
-    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1400 });
-    else window.setTimeout(run, 400);
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 600 });
+    else window.setTimeout(run, 250);
   };
   const afterStyles = () => {
     if (document.readyState === 'complete') startWhenIdle();
-    else window.addEventListener('load', startWhenIdle, { once: true });
+    else {
+      window.addEventListener('load', startWhenIdle, { once: true });
+      window.setTimeout(startWhenIdle, 1800);
+    }
   };
   const link = document.getElementById('mainStylesheet');
   if (window.__stylesReady || !link) afterStyles();
@@ -389,6 +403,11 @@ async function begin() {
   stopTubesBackground();
   $("#experience").classList.add("is-open", "birthday-active");
   $("#birthdayWelcome").classList.add("is-active");
+  loadDeferredImages($("#birthdayWelcome"));
+  const warmBouquet = () => window.lilyBouquet?.start();
+  if (window.requestIdleCallback) window.requestIdleCallback(warmBouquet, { timeout: 5000 });
+  else window.setTimeout(warmBouquet, 1400);
+  void primeJourneyMedia();
   window.scrollTo({ top: 0, behavior: "smooth" });
   launchFireworks();
 }
@@ -475,7 +494,7 @@ function prepareFlightScreen() {
   flightScreen.classList.add('is-active');
   if (flightState !== 'met' && flightState !== 'launching') flightState = 'waiting';
   if (!travelerDragInitialized) { setupTravelerDrag(); travelerDragInitialized = true; }
-  loadDeferredImages(traveler);
+  loadDeferredImages(flightScreen);
   void prepareJourneyMotion();
   $('.boy-gesture-sprite')?.classList.add('is-playing');
 }
@@ -491,6 +510,7 @@ function navigateJourney(name) {
       flightScreen.classList.remove('is-active');
       birthdayWelcome.classList.remove('is-leaving');
       birthdayWelcome.classList.add('is-active');
+      if (name === 'letter') loadDeferredImages($('#letterScrollStage'));
       setJourneyDockActive(name);
       requestAnimationFrame(() => (name === 'letter' ? $('#letterScrollStage') : $('#welcomeHero')).scrollIntoView({ behavior:'smooth', block:'start' }));
     });
@@ -503,6 +523,7 @@ function navigateJourney(name) {
       flightScreen.classList.remove('is-active');
       clawScreen?.classList.remove('is-leaving');
       clawScreen?.classList.add('is-active'); clawScreen?.setAttribute('aria-hidden','false');
+      loadDeferredImages(clawScreen);
       setJourneyDockActive('claw');
       requestAnimationFrame(() => clawScreen?.scrollIntoView({behavior:'smooth',block:'start'}));
     });
@@ -1111,12 +1132,10 @@ function revealBirthdayLetter() {
   envelopeOpening=true;
   letterRibbon.disabled=true;
   newEnvelope.style.setProperty('--envelope-reveal-bottom','0%');
-  newEnvelope.classList.add('is-sealing');
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reducedMotion){newEnvelope.classList.add('is-engraving','is-opening');void finishBirthdayLetterReveal();return;}
-  window.setTimeout(()=>newEnvelope.classList.add('is-engraving'),680);
-  window.setTimeout(()=>newEnvelope.classList.add('is-opening'),1660);
-  window.setTimeout(()=>void finishBirthdayLetterReveal(),3060);
+  newEnvelope.classList.add('is-opening');
+  if(reducedMotion){void finishBirthdayLetterReveal();return;}
+  window.setTimeout(()=>void finishBirthdayLetterReveal(),720);
 }
 letterRibbon.addEventListener('click',revealBirthdayLetter);
 $('#toFlight').addEventListener('click',()=>{
@@ -1474,6 +1493,8 @@ function initGalaxy() {
   }
   let width = 0, height = 0, dpr = 1, rotY = -.26, rotX = .34, zoom = 1, dragging = false, lastX = 0, lastY = 0, visible = true, raf = 0, lastFrame = 0;
   const frameInterval = matchMedia('(max-width: 700px), (pointer: coarse)').matches ? 1000 / 30 : 0;
+  // Reuse the projection objects/array so the 30fps phone loop allocates nothing per frame.
+  const projected = particles.map(() => ({ x: 0, y: 0, r: 0, depth: 0, radius: 0, phase: 0 }));
   function draw(time) {
     ctx.clearRect(0, 0, width, height);
     if (!width || !height) return;
@@ -1481,19 +1502,22 @@ function initGalaxy() {
     const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(width, height) * .34);
     core.addColorStop(0, '#d8a86a24'); core.addColorStop(.3, '#5f8d7920'); core.addColorStop(1, '#10171900');
     ctx.fillStyle = core; ctx.fillRect(0, 0, width, height);
-    const spin = reducedMotion.matches ? rotY : rotY + time * .000035;
+    const reduced = reducedMotion.matches;
+    const spin = reduced ? rotY : rotY + time * .000035;
     const cs = Math.cos(spin), sn = Math.sin(spin), cxr = Math.cos(rotX), sxr = Math.sin(rotX), focal = 760;
-    const projected = [];
-    for (const p of particles) {
+    for (let i = 0; i < particles.length; i += 1) {
+      const p = particles[i], q = projected[i];
       const x1 = p.x * cs - p.y * sn, y1 = p.x * sn + p.y * cs;
       const y2 = y1 * cxr - p.z * sxr, z2 = y1 * sxr + p.z * cxr;
       const perspective = focal / (focal + z2 + 350);
-      projected.push({ x: cx + x1 * scale * perspective, y: cy + y2 * scale * perspective, r: Math.max(.35, p.size * perspective), depth: z2, radius: p.radius, phase: p.phase });
+      q.x = cx + x1 * scale * perspective; q.y = cy + y2 * scale * perspective;
+      q.r = Math.max(.35, p.size * perspective); q.depth = z2; q.radius = p.radius; q.phase = p.phase;
     }
     projected.sort((a, b) => a.depth - b.depth);
-    for (const p of projected) {
+    for (let i = 0; i < projected.length; i += 1) {
+      const p = projected[i];
       if (p.x < -5 || p.x > width + 5 || p.y < -5 || p.y > height + 5) continue;
-      const twinkle = reducedMotion.matches ? .7 : .56 + Math.sin(time * .0011 + p.phase) * .22;
+      const twinkle = reduced ? .7 : .56 + Math.sin(time * .0011 + p.phase) * .22;
       const color = p.radius < 66 ? `rgba(244,207,139,${twinkle})` : p.radius < 210 ? `rgba(147,190,172,${twinkle * .85})` : `rgba(235,220,190,${twinkle * .75})`;
       ctx.beginPath(); ctx.fillStyle = color; ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
@@ -2051,26 +2075,45 @@ if ('IntersectionObserver' in window) {
   if (!clawWindow || !hook || !grabButton || !prizeButtons.length) return;
 
   const prizes = [
-    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
-    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', secretGift: true },
-    { title: '', copy: '', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', crossword: true },
-    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', ticTacToe: true }
+    { title: '', copy: 'جايزتك الذهبية… عشان إنتِ دايمًا في المركز الأول.', art: '<img width="480" height="720" decoding="async" src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', gallery: 'galaxy-heart' },
+    { title: '', copy: 'بصي بقى المرادي مفاجأة اوي بس هتعرفيها بعد ما تخمني', art: '<img width="480" height="720" decoding="async" src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', secretGift: true },
+    { title: '', copy: '', art: '<img width="480" height="720" decoding="async" src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', crossword: true },
+    { title: '', copy: 'وريني هتكسبي ازاي في اللي جاي ده', art: '<img width="480" height="720" decoding="async" src="assets/ballon-dor-preview.webp" alt="الكرة الذهبية">', ticTacToe: true }
   ];
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const timing = { align: 650, descend: 1200, pause: 260, close: 340, tremor: 260, lift: 1750, carry: 1200, chutePause: 300, fall: 480, bounce: 380 };
   const collected = new Set();
   let hookPercent = 50, selected = null, busy = false, pointerId = null, moveDirection = 0, movementFrame = 0, lastMovementTime = 0;
+  let lastHookX = null, dragBox = null, joystickBox = null, lastJoystickX = null;
 
-  // Keep pointer, joystick, and movement coordinates in the same inner-glass space.
-  const windowMetrics = () => {
+  // Cached claw geometry. Reading clientWidth / getBoundingClientRect on every
+  // animation frame caused a layout flush per frame while dragging the claw.
+  const clawMetrics = { width: 0, hookWidth: 64, borderLeft: 0, left: 0, prizeCenters: [] };
+  function refreshClawLayout() {
+    const width = clawWindow.clientWidth;
+    if (!width) return false;
     const rect = clawWindow.getBoundingClientRect();
     const borderLeft = parseFloat(getComputedStyle(clawWindow).borderLeftWidth) || 0;
-    return { left: rect.left + borderLeft, width: clawWindow.clientWidth };
-  };
+    clawMetrics.width = width;
+    clawMetrics.hookWidth = hook.offsetWidth || 64;
+    clawMetrics.borderLeft = borderLeft;
+    clawMetrics.left = rect.left + borderLeft;
+    const leftEdge = clawMetrics.left;
+    clawMetrics.prizeCenters = prizeButtons.map(item => {
+      const box = item.getBoundingClientRect();
+      return width ? ((box.left + box.width / 2 - leftEdge) / width) * 100 : 50;
+    });
+    return true;
+  }
+  // Keep pointer, joystick, and movement coordinates in the same inner-glass space.
+  const windowMetrics = () => ({
+    left: dragBox ? dragBox.left : clawMetrics.left,
+    width: dragBox ? dragBox.width : (clawMetrics.width || clawWindow.clientWidth)
+  });
   const clamp = value => {
-    const width = clawWindow.clientWidth;
+    const width = clawMetrics.width;
     if (!width) return value;
-    const inset = Math.min(width / 2, hook.offsetWidth / 2 + 3);
+    const inset = Math.min(width / 2, clawMetrics.hookWidth / 2 + 3);
     const center = Math.max(inset, Math.min(width - inset, width * value / 100));
     return center / width * 100;
   };
@@ -2096,7 +2139,7 @@ if ('IntersectionObserver' in window) {
     if (!moveDirection || busy) { movementFrame = 0; lastMovementTime = 0; return; }
     if (!lastMovementTime) lastMovementTime = now;
     const dt = Math.min(40, now - lastMovementTime); lastMovementTime = now;
-    const width = clawWindow.clientWidth;
+    const width = clawMetrics.width;
     if (width) setHook(hookPercent + moveDirection * (175 * dt / width / 10), true, true);
     movementFrame = requestAnimationFrame(movementTick);
   }
@@ -2123,37 +2166,54 @@ if ('IntersectionObserver' in window) {
   }
   function setJoystickVisual(x, y) {
     const nx = Math.max(-1, Math.min(1, x));
-    const ny = Math.max(-1, Math.min(1, y));
-    if (joystickStick) {
+    if (joystickStick && nx !== lastJoystickX) {
+      lastJoystickX = nx;
       joystickStick.style.transform = `rotate(${nx * 58}deg)`;
     }
     if (joystick) joystick.setAttribute('aria-valuenow', String(Math.round(nx * 100)));
     if (joystickRod) joystickRod.style.transform = `rotate(${nx * 18}deg)`;
   }
   function centerX(element) {
+    const index = prizeButtons.indexOf(element);
+    if (clawMetrics.width && index >= 0 && clawMetrics.prizeCenters[index] !== undefined) {
+      return clawMetrics.prizeCenters[index];
+    }
     const box = windowMetrics(), item = element.getBoundingClientRect();
     return box.width ? ((item.left + item.width / 2 - box.left) / box.width) * 100 : hookPercent;
   }
-  function setHook(value, selectNearest = true, immediate = false) {
-    hookPercent = clamp(value);
-    const width = clawWindow.clientWidth;
-    if (!width) return;
-    const desiredCenter = width * hookPercent / 100;
-    // left:0 is the inner glass edge; use its clientWidth for exact travel limits.
-    hook.style.left = '0px';
-    if (immediate) hook.style.transition = 'none';
-    hook.style.transform = `translate3d(${desiredCenter - hook.offsetWidth / 2}px,0,0)`;
-    if (selectNearest) {
-      const available = prizeButtons.filter(item => !collected.has(item));
-      selected = available.reduce((best, item) => !best || Math.abs(centerX(item) - hookPercent) < Math.abs(centerX(best) - hookPercent) ? item : best, null);
-      prizeButtons.forEach(item => item.classList.toggle('is-selected', item === selected));
+  function selectNearestPrize() {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < prizeButtons.length; i += 1) {
+      const item = prizeButtons[i];
+      if (collected.has(item)) continue;
+      const center = clawMetrics.prizeCenters[i];
+      const distance = Math.abs((center === undefined ? 50 : center) - hookPercent);
+      if (distance < bestDist) { bestDist = distance; best = item; }
     }
+    if (best === selected) return;
+    selected = best;
+    prizeButtons.forEach(item => item.classList.toggle('is-selected', item === selected));
+  }
+  function setHook(value, selectNearest = true, immediate = false) {
+    if (!clawMetrics.width && !refreshClawLayout()) return;
+    hookPercent = clamp(value);
+    const width = clawMetrics.width;
+    if (!width) return;
+    if (!hook.dataset.anchored) { hook.style.left = '0px'; hook.dataset.anchored = '1'; }
+    if (immediate && hook.style.transition !== 'none') hook.style.transition = 'none';
+    const x = width * hookPercent / 100 - clawMetrics.hookWidth / 2;
+    if (x !== lastHookX) {
+      lastHookX = x;
+      hook.style.transform = `translate3d(${x}px,0,0)`;
+    }
+    if (selectNearest) selectNearestPrize();
   }
   if ('ResizeObserver' in window) {
     const clawResizeObserver = new ResizeObserver(([entry]) => {
       // During a pickup, prize transforms and responsive layout updates must
       // never retarget the carriage away from its captured destination.
       if (!entry.contentRect.width || busy) return;
+      refreshClawLayout();
       setHook(selected ? centerX(selected) : hookPercent, false);
     });
     clawResizeObserver.observe(clawWindow);
@@ -2161,7 +2221,7 @@ if ('IntersectionObserver' in window) {
   const clawOpenObserver = new MutationObserver(() => {
     if (!clawScreen?.classList.contains('is-active')) return;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!clawWindow.clientWidth) return;
+      if (!refreshClawLayout()) return;
       // Every time the game opens, start with a visible claw at the center.
       // Clear the old target first so ResizeObserver cannot snap back to a prize.
       hookPercent = 50;
@@ -2221,6 +2281,8 @@ if ('IntersectionObserver' in window) {
     [hook, part1, part2, part3].forEach(el => { if (!el) return; el.style.transition = 'none'; el.style.transform = 'translate3d(0,0,0)'; });
     if (clawWire) { clawWire.style.transition = 'none'; clawWire.style.height = '22px'; }
     hook.classList.remove('is-closed', 'is-shaking');
+    lastHookX = null;
+    refreshClawLayout();
     hookPercent = 50; setHook(50, false);
     updateRemaining();
     if (arcadeButton) arcadeButton.classList.remove('is-pressed');
@@ -2387,26 +2449,34 @@ if ('IntersectionObserver' in window) {
     if (document.hidden) {
       stopHorizontalMove();
       pointerId = null;
+      dragBox = null;
       joystickPointer = null;
+      joystickBox = null;
       joystick?.classList.remove('is-moving');
+      lastJoystickX = null;
       if (joystickStick) joystickStick.style.transform = 'rotate(0deg)';
       joystick?.setAttribute('aria-valuenow', '0');
     }
   });
   let joystickPointer = null;
   function moveJoystick(event) {
-    if (joystickPointer !== event.pointerId || busy) return;
-    const rect = joystick.getBoundingClientRect(), center = rect.left + rect.width / 2;
-    const maxX = rect.width * .2, maxY = rect.height * .15;
-    const dx = Math.max(-maxX, Math.min(maxX, event.clientX - center));
-    const dy = Math.max(-maxY, Math.min(maxY, event.clientY - (rect.top + rect.height / 2)));
-    const normalizedX = dx / maxX, normalizedY = dy / maxY;
+    if (joystickPointer !== event.pointerId || busy || !joystickBox) return;
+    const dx = Math.max(-joystickBox.maxX, Math.min(joystickBox.maxX, event.clientX - joystickBox.cx));
+    const dy = Math.max(-joystickBox.maxY, Math.min(joystickBox.maxY, event.clientY - joystickBox.cy));
+    const normalizedX = dx / joystickBox.maxX, normalizedY = dy / joystickBox.maxY;
     setJoystickVisual(normalizedX, normalizedY);
     setHorizontalInput(normalizedX);
   }
   joystick?.addEventListener('pointerdown', event => {
     if (busy || event.button > 0) return;
     event.preventDefault();
+    const rect = joystick.getBoundingClientRect();
+    joystickBox = {
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+      maxX: rect.width * .2,
+      maxY: rect.height * .15
+    };
     joystickPointer = event.pointerId;
     joystick.setPointerCapture(event.pointerId);
     joystick.classList.add('is-moving');
@@ -2416,6 +2486,7 @@ if ('IntersectionObserver' in window) {
   const releaseJoystick = event => {
     if (joystickPointer !== event.pointerId) return;
     joystickPointer = null;
+    joystickBox = null;
     joystick.classList.remove('is-moving');
     stopHorizontalMove();
   };
@@ -2423,6 +2494,9 @@ if ('IntersectionObserver' in window) {
   joystick?.addEventListener('pointercancel', releaseJoystick);
   clawWindow.addEventListener('pointerdown', event => {
     if (busy || event.target.closest('.claw-prize, .claw-chute')) return;
+    if (!refreshClawLayout()) return;
+    const rect = clawWindow.getBoundingClientRect();
+    dragBox = { left: rect.left + clawMetrics.borderLeft, width: clawMetrics.width };
     pointerId = event.pointerId;
     clawWindow.setPointerCapture(pointerId);
     setHook(pointToPercent(event.clientX), true, true);
@@ -2431,7 +2505,7 @@ if ('IntersectionObserver' in window) {
     if (pointerId !== event.pointerId || busy) return;
     setHook(pointToPercent(event.clientX), true, true);
   });
-  const endAim = event => { if (pointerId === event.pointerId) { pointerId = null; hook.style.removeProperty('transition'); } };
+  const endAim = event => { if (pointerId === event.pointerId) { pointerId = null; dragBox = null; hook.style.removeProperty('transition'); } };
   clawWindow.addEventListener('pointerup', endAim);
   clawWindow.addEventListener('pointercancel', endAim);
   grabButton.addEventListener('click', collectPrize);
@@ -3164,8 +3238,14 @@ if ('IntersectionObserver' in window) {
     closeReward.textContent = 'حلوة المفاجأة ✨';
     grabButton.focus({ preventScroll: true });
   });
-  window.addEventListener('resize', () => { if (!busy) setHook(selected ? centerX(selected) : hookPercent, false); }, { passive: true });
-  renderBulbs(); updateRemaining(); setHook(50, false);
+  window.addEventListener('resize', () => {
+    if (busy) return;
+    refreshClawLayout();
+    lastHookX = null;
+    setHook(selected ? centerX(selected) : hookPercent, false);
+  }, { passive: true });
+  renderBulbs(); updateRemaining();
+  if (refreshClawLayout()) { lastHookX = null; setHook(50, false); }
 })();
 
 

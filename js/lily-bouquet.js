@@ -1345,6 +1345,7 @@ class Scene {
     const pIds = this.pIds, pPos = this.pPos, pCell = this.pCell, pD = this.pD;
     const pDust = this.pDust, pTw = this.pTw;
     const asmOn = this._asmOn, asm = this._asm, aOut = this._asmOut || (this._asmOut = [0, 0, 0]);
+    const squash = this._squash, fixedMat = this.material;
     let pc = 0;
     const R0 = R[0], R1 = R[1], R2 = R[2], R3 = R[3], R4 = R[4], R5 = R[5], R6 = R[6], R7 = R[7], R8 = R[8];
     const fixedPos = this.pos;
@@ -1352,9 +1353,9 @@ class Scene {
     for (let i = 0; i < ca; i++) {
       const id = sel[i], o = id * 3;
       const x = fixedPos[o], z = fixedPos[o + 2], yOrig = fixedPos[o + 1];
-      const mat = this.material[id];
+      const mat = fixedMat[id];
       // the wrap unrolls upward from its pinned base while it assembles
-      const sq = this._squash;
+      const sq = squash;
       if (asmOn && mat === PAPER_M && sq < 0.55) {
         const rMin = 1.4 * (1 - (sq - 0.05) / 0.5);
         if (rMin > 0 && x * x + z * z < rMin * rMin) continue;
@@ -1478,6 +1479,7 @@ class Scene {
     const near = this.near, sumR = this.sumR, sumG = this.sumG, sumB = this.sumB, cCount = this.cCount, sparkle = this.sparkle, matCell = this.matCell;
     sumR.fill(0); sumG.fill(0); sumB.fill(0); cCount.fill(0); sparkle.fill(0); matCell.fill(0);
     const fixedNrm = this.nrm, colors = this.color, mats = this.material;
+    const asm = this._asm, forming = this._asmOn && this._squash < 0.97;
     const L = this.lilies, mL = this.mLily, bloom = this.bloomArr, curves = this.curves;
     const ST1 = L.STEPS + 1, ccos = curves.cos, csin = curves.sin;
     const Llily = L.lily, Lrow = L.row, Lstep = L.step, LtiltS = L.tiltS, LtiltV = L.tiltV, LcosPhi = L.cosPhi, LsinPhi = L.sinPhi;
@@ -1493,7 +1495,7 @@ class Scene {
       const x = pPos[po], y = pPos[po + 1], z = pPos[po + 2];
       if (pDust[i]) {
         // unlit scattered dust: desaturated base colour, twinkling
-        const asm = this._asm, o3 = id * 3, tww = pTw[i] * asm.dustGain;
+        const o3 = id * 3, tww = pTw[i] * asm.dustGain;
         let cr = colors[o3], cg = colors[o3 + 1], cb = colors[o3 + 2];
         let dl = cr * 0.30 + cg * 0.59 + cb * 0.11;
         // specks read as pale silver dust whatever material they were sampled from
@@ -1542,10 +1544,10 @@ class Scene {
       const hx0 = KL0 + vx, hy0 = KL1 + vy, hz0 = KL2 + vz;
       const hl = Math.sqrt(hx0 * hx0 + hy0 * hy0 + hz0 * hz0), hd = hl > 1e-9 ? 1 / hl : 1e9;
       const mirror = Math.max(nx * hx0 * hd + ny * hy0 * hd + nz * hz0 * hd, 0.0);
-      const m = mats[id];
+      const m = mats[id], id3 = id * 3;
       const shine = SHINE_TAB[m], ambient = AMBIENT_TAB[m];
       const light = ambient + (1.10 - ambient) * diffuse + 0.30 * rim;
-      let r = colors[id * 3] * light, g = colors[id * 3 + 1] * light, b = colors[id * 3 + 2] * light;
+      let r = colors[id3] * light, g = colors[id3 + 1] * light, b = colors[id3 + 2] * light;
       if (m === LILY_M || m === DEW_M) {
         let shadow = 1.05 - light; shadow = shadow < 0.0 ? 0.0 : (shadow > 0.5 ? 0.5 : shadow);
         shadow *= 2.0;
@@ -1553,14 +1555,14 @@ class Scene {
       }
       const mr2 = mirror * mirror, mr4 = mr2 * mr2, mr8 = mr4 * mr4; const m24 = mr8 * mr8 * mr8 * 255.0 * shine;
       r += m24; g += m24; b += m24;
-      if (m === PAPER_M && this._asmOn && this._squash < 0.97) {
+      if (m === PAPER_M && forming) {
         // forming wrap stays in the dot palette: cap the blown-out top, lift the dark inner wall into soft rose
         const pl0 = r * 0.30 + g * 0.59 + b * 0.11;
         if (pl0 > 176) { const k2 = 176 / pl0; r *= k2; g *= k2; b *= k2; }
         else if (pl0 < 112) { const k2 = 112 / (pl0 > 1 ? pl0 : 1); r *= k2; g *= k2; b *= k2; }
         r += (206 - r) * 0.22; g += (152 - g) * 0.22; b += (176 - b) * 0.22;
       }
-      if (m === RIBBON_M && this._asmOn && this._squash < 0.97) {
+      if (m === RIBBON_M && forming) {
         // rolled ribbon tucked inside the rising wrap blends into the soft rose of the forming dome
         const pl0 = r * 0.30 + g * 0.59 + b * 0.11;
         if (pl0 > 190) { const k2 = 190 / pl0; r *= k2; g *= k2; b *= k2; }
@@ -1703,6 +1705,7 @@ class Scene {
     // dust cells count as empty here, so stray specks can neither block the flood nor act as a fill source
     // while the wrap is still a low ring/bowl its open mouth must stay dark, so paper holes are left alone
     const paperOpen = this._asmOn && this._squash < 0.85;
+    const formingLift = this._asmOn && this._squash < 0.97;
     let hn = 0;
     for (let i = 0; i < total; i++) if (state[i] === 0) holes[hn++] = i;
     let guard = 0;
@@ -1720,7 +1723,7 @@ class Scene {
         let rr = sr / n, gg = sg / n, bb = sb / n;
         let l = rr * 0.30 + gg * 0.59 + bb * 0.11;
         // the wrap's open mouth is filled from its contact-darkened rim; lift it to the lit paper tone
-        const liftP = this._asmOn && this._squash < 0.97 ? 118.0 : 150.0;
+        const liftP = formingLift ? 118.0 : 150.0;
         if (m === PAPER_M && l < liftP) { const k2 = liftP / (l > 0.5 ? l : 0.5); rr *= k2; gg *= k2; bb *= k2; l = liftP; }
         if (l < 14.0) { const k2 = 14.0 / (l > 0.5 ? l : 0.5); rr *= k2; gg *= k2; bb *= k2; }
         gridColor[i * 3] = rr; gridColor[i * 3 + 1] = gg; gridColor[i * 3 + 2] = bb;
@@ -2010,6 +2013,8 @@ class Viewer {
     this.siteMode = !!(canvas.closest && canvas.closest('.flower-surprise'));
     this._dragHost = this.siteMode ? canvas.closest('.flower-surprise') : null;
     this._lastPtr = '';
+    // Cache the touch-pointer query once instead of calling matchMedia on every animation frame.
+    this._coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     if (this.siteMode) this.setupSiteBackground(canvas);
     this.k = 1;
     this.ad = data.atlas;
@@ -2758,7 +2763,7 @@ class Viewer {
     const loop = (now) => {
       if (!this.running || gen !== this._loopGen) return;
       // phones: a steady 30fps looks smoother than an uneven higher rate
-      if (matchMedia('(pointer: coarse)').matches && now - this.lastNow < 31) { requestAnimationFrame(loop); return; }
+      if (this._coarse && now - this.lastNow < 31) { requestAnimationFrame(loop); return; }
       let dt = (now - this.lastNow) / 1000; this.lastNow = now;
       if (!(dt > 0)) dt = 0; else if (dt > 0.1) dt = 0.1;
       this.clock += dt; // free clock: butterfly wings animate even while paused or held
@@ -2838,13 +2843,9 @@ window.Viewer = Viewer;
   // Building the bouquet blocks the page for seconds on weak phones, so it waits until the surprise is opened.
   var building = false;
   function build() {
-    if (building) return; building = true;
-    var host = canvas.closest('.flower-surprise');
-    var note = document.createElement('p');
-    note.textContent = 'بنجهّز الورد…';
-    note.style.cssText = 'position:absolute;inset:0;margin:0;display:grid;place-items:center;color:#f4d99b;pointer-events:none';
-    if (host) host.appendChild(note);
-    requestAnimationFrame(function () { setTimeout(function () { go(); note.remove(); }, 60); });
+    if (building) return;
+    building = true;
+    requestAnimationFrame(function () { setTimeout(go, 60); });
   }
   if (canvas.closest && canvas.closest('.flower-surprise')) window.lilyBouquet = { start: build, stop: function () {}, restart: build };
   else build();

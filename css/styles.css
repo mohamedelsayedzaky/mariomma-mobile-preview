@@ -2553,3 +2553,13 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 .is-android #clawScreen *,.is-android #clawScreen *::before,.is-android #clawScreen *::after,.is-android #letterScrollStage *{backdrop-filter:none!important}
 .is-android .claw-prize,.is-android .claw-prize *,.is-android [class*="claw-"],.is-android #letterScrollStage *{filter:none!important}
 .is-android .claw-prize{will-change:transform}
+.is-android #clawScreen .claw-prize.is-selected{filter:brightness(1.12) drop-shadow(0 0 9px #dfbc6b88)!important}
+.is-android #clawScreen .claw-prize.is-selected img{filter:drop-shadow(0 0 8px #edc96d99)!important}
+
+/* Performance: isolate claw-window inline updates from the rest of the page (no visual change). */
+.claw-window { contain: layout style; }
+
+/* Keep the win hearts in text color on iOS instead of the platform emoji red. */
+.xo-win-title,.xo-win-subtitle,.xo-score>span,.crossword-victory-message,.crossword-victory-art-caption span{font-family:Georgia,"Times New Roman",serif!important;font-variant-emoji:text;color:currentColor;-webkit-text-fill-color:currentColor}
+.xo-win-title,.xo-win-subtitle{color:#651d20;-webkit-text-fill-color:#651d20}
+.crossword-victory-message,.crossword-victory-art-caption span{color:#e4c574;-webkit-text-fill-color:#e4c574}

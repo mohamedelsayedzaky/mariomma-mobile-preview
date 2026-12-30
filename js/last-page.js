@@ -20,7 +20,7 @@
             <button class="button gold last-send-button" type="submit" aria-label="إرسال الرسالة" title="إرسال الرسالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.7 13.3M21 3l-6.6 18-3.7-7.7L3 9.6 21 3Z"></path></svg></button>
           </div>
         </form>
-        <p class="last-page-thanks" id="lastPageThanks" hidden>وصلتني رسالتك يا مريومه، شكرًا إنك سيبتيلي حاجة من قلبك <b>♥</b></p>
+        <p class="last-page-thanks" id="lastPageThanks" hidden>طرششششش🥳</p>
       </div>
       <iframe class="last-page-submit-frame" id="lastPageSubmitFrame" name="lastPageSubmitFrame" title="إرسال الرسالة المجهولة" aria-hidden="true" tabindex="-1"></iframe>
     </section>
@@ -98,6 +98,7 @@
   }
   function finishSend() {
     endPending();
+    message.value = '';
     form.reset();
     message.placeholder = '│';
     status.textContent = '';

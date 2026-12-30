@@ -2542,3 +2542,14 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 }
 @media(prefers-reduced-motion:reduce){.hourglass-wrap::before,.hourglass-svg{transition:none}}
 .traveler-character,.traveler-character *{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+
+/* cake: larger on desktop, clear of the button on short landscape screens */
+@media (min-width:900px) and (min-height:600px){.flight-screen.cake-view #cake3d{transform:scale(1.4);transform-origin:50% 55%}}
+@media (orientation:landscape) and (max-height:500px){.flight-screen.cake-view #cake3d{transform:translateY(-23%) scale(.9)}}
+
+/* iOS dims disabled inputs: keep solved crossword letters bright */
+.crossword-cell input:disabled{opacity:1;color:#ffe9b8;-webkit-text-fill-color:#ffe9b8}
+/* Android: drop the effects that are repainted every animation frame */
+.is-android #clawScreen *,.is-android #clawScreen *::before,.is-android #clawScreen *::after,.is-android #letterScrollStage *{backdrop-filter:none!important}
+.is-android .claw-prize,.is-android .claw-prize *,.is-android [class*="claw-"],.is-android #letterScrollStage *{filter:none!important}
+.is-android .claw-prize{will-change:transform}

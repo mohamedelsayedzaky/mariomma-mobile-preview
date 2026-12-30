@@ -1385,8 +1385,9 @@ async function startBlowDetection() {
   if (micFrame) return;
   if (!navigator.mediaDevices?.getUserMedia) { $('#cakeHint').textContent = 'المتصفح ده مش بيدعم المايك. جرّبي فتح الموقع في Chrome أو Edge.'; return; }
   try {
+    const Audio = window.AudioContext || window.webkitAudioContext; micContext = new Audio(); // inside the tap, so iOS lets it run
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const Audio = window.AudioContext || window.webkitAudioContext; micContext = new Audio();
+    await micContext.resume();
     const source = micContext.createMediaStreamSource(micStream), analyser = micContext.createAnalyser();
     analyser.fftSize = 2048; analyser.smoothingTimeConstant = .25;
     source.connect(analyser);
@@ -1396,12 +1397,12 @@ async function startBlowDetection() {
     const lowBin = Math.max(2, Math.round(320 / binHz));
     const hiBin = Math.min(analyser.frequencyBinCount - 1, Math.round(4200 / binHz));
     const winBin = Math.max(lowBin + 1, Math.round(1000 / binHz));
-    let aboveSince = 0;
+    let held = 0, last = 0;
     $('#blowBtn').classList.add('is-listening'); $('#blowBtn').textContent = 'انفخي في المايك…';
     $('#cakeHint').textContent = 'بنسمع النفخة لحظيًا عشان نطفي الشمعة؛ أي صوت تاني مش هيطفيها. الصوت مش بيتسجل.';
     // A blow is sustained low-band air noise; windowed spectral flatness rejects tonal sounds (speech/music/hums).
     const looksLikeBlow = (rms) => {
-      if (rms <= .07) return false;
+      if (rms <= .045) return false;
       analyser.getFloatFrequencyData(spectrum);
       let low = 0, mid = 0, sumDbW = 0, sumLinW = 0;
       for (let i = 1; i <= hiBin; i += 1) {
@@ -1412,20 +1413,23 @@ async function startBlowDetection() {
       const nW = hiBin - winBin + 1;
       const geoW = Math.exp((sumDbW / nW) * Math.LN10 / 20);
       const flatWin = (sumLinW / nW) / Math.max(.0001, geoW);
-      return low / Math.max(.0001, low + mid) > .25 && flatWin < 2.8;
+      return low / Math.max(.0001, low + mid) > .1 && flatWin < 1.7;
     };
     const listen = (now) => {
       if (candleOut || !micContext) return;
       analyser.getByteTimeDomainData(wave);
       let energy = 0; for (let i = 0; i < wave.length; i += 1) { const d = (wave[i] - 128) / 128; energy += d * d; }
       const rms = Math.sqrt(energy / wave.length);
-      if (looksLikeBlow(rms)) { if (!aboveSince) aboveSince = now; if (now - aboveSince > 300) { extinguish(); return; } }
-      else aboveSince = 0;
+      // short gaps inside a blow only drain the total instead of resetting it
+      const step = last ? Math.min(now - last, 60) : 16; last = now;
+      held = looksLikeBlow(rms) ? held + step : Math.max(0, held - step * 2);
+      if (held >= 320) { extinguish(); return; }
       micFrame = requestAnimationFrame(listen);
     };
     micFrame = requestAnimationFrame(listen);
   } catch (_) {
     micStream?.getTracks().forEach((track) => track.stop()); micStream = null;
+    micContext?.close().catch(() => {}); micContext = null;
     $('#cakeHint').textContent = 'اسمحي للمتصفح باستخدام المايك، وبعدها اضغطي الزر تاني.';
     $('#blowBtn').classList.remove('is-listening'); $('#blowBtn').textContent = 'حاولي تاني';
   }
@@ -2634,7 +2638,7 @@ if ('IntersectionObserver' in window) {
     const solved = crosswordInputs.length > 0 && crosswordInputs.every(item => item.classList.contains('is-correct'));
     if (solved && !crosswordSurprise.classList.contains('is-won')) showCrosswordWin();
     else if (value && !correct) crosswordStatus.textContent = 'الحرف ده مش راكب… جرّبي غيره';
-    else crosswordStatus.textContent = 'كمّلي الخانات الحمرا عشان تكتشفي الرسالة';
+    else crosswordStatus.textContent = '';
   }
   function resetCrossword() {
     window.clearTimeout(crosswordStickerHideTimer);
@@ -2648,7 +2652,7 @@ if ('IntersectionObserver' in window) {
     crosswordInputs.forEach(input => {
       input.value = ''; input.disabled = false; input.dataset.wasHeartO = 'false'; input.classList.remove('is-correct', 'is-wrong'); input.parentElement?.classList.remove('has-correct');
     });
-    crosswordStatus.textContent = 'كمّلي الخانات الحمرا عشان تكتشفي الرسالة';
+    crosswordStatus.textContent = '';
     crosswordInputs[0]?.focus({ preventScroll: true });
   }
   function buildCrossword() {
@@ -3166,3 +3170,5 @@ if ('IntersectionObserver' in window) {
 
 
 
+
+if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('is-android');

@@ -324,7 +324,7 @@ textarea, input, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (max-width: 900px), (pointer: coarse) {
   .grain, .glow { display: none !important; }
   .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(18, 14, 23, 0.9); }
-}</style><link id="mainStylesheet" rel="stylesheet" href="css/styles.css?v=mobile-perf-50" media="print" onload="this.dataset.loaded='1';setTimeout(()=>{this.media='all';window.__stylesReady=true;},180)"><noscript><link rel="stylesheet" href="css/styles.css?v=mobile-perf-50"></noscript><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script src="js/lily-bouquet.js?v=31" defer></script><script src="js/last-page.js?v=8" defer></script><script src="js/app.js?v=mobile-perf-39" defer></script></head>
+}</style><link id="mainStylesheet" rel="stylesheet" href="css/styles.css?v=mobile-perf-53" media="print" onload="this.dataset.loaded='1';setTimeout(()=>{this.media='all';window.__stylesReady=true;},180)"><noscript><link rel="stylesheet" href="css/styles.css?v=mobile-perf-53"></noscript><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script src="js/lily-bouquet.js?v=33" defer></script><script src="js/last-page.js?v=10" defer></script><script src="js/app.js?v=mobile-perf-42" defer></script></head>
 <body class="premiere-body"><div class="ambient"><div class="grain"></div><div class="glow"></div><canvas id="tubeBackground" aria-hidden="true"></canvas><div id="stars"></div></div>
 <header class="topbar"><a class="brand" href="#home"><b>م</b><span>ليلة مريومه<small>منّي ليكي</small></span></a><div class="top-tools"><span>ليلتك · ٠٢ يناير</span><button id="musicBtn" class="sound">♪ <small>الصوت</small></button></div></header>
 <main>
@@ -489,14 +489,14 @@ textarea, input, [contenteditable="true"] { -webkit-user-select: text; user-sele
   <div class="boy-gesture-sprite" aria-hidden="true"></div>
   <small>مستنيكي فوق</small>
 </div>
-      <div class="traveler-character" id="travelerCharacter" tabindex="0" role="button" aria-label="اسحبي مريومه للخلف ثم اتركيها تطير" aria-describedby="flightInstructions">
+      <div class="traveler-character" id="travelerCharacter" tabindex="0" role="button" aria-label="اسحبي مريومه لتحت شمال ثم اتركيها تطير" aria-describedby="flightInstructions">
         <img loading="lazy" decoding="async" class="traveler-layer traveler-balloon" id="travelerBalloon" src="assets/mariam-balloon.webp" alt="" aria-hidden="true" draggable="false">
         <img loading="lazy" decoding="async" class="traveler-layer traveler-string" id="travelerString" src="assets/mariam-string.png" alt="" aria-hidden="true" draggable="false">
         <svg class="traveler-cord-bridge" id="travelerCordBridge" viewBox="0 0 1024 1520" aria-hidden="true" focusable="false"><path d="M512 416 C512 426 512 436 512 448 M513 658 C512 666 515 674 513 682"/></svg>
         <img loading="lazy" decoding="async" class="traveler-layer traveler-photo" id="travelerBody" src="assets/mariam-girl.webp" alt="مريومه واقفة ومعاها بالونة قلب وردية" draggable="false">
       </div>
     </div>
-    <p class="flight-instructions" id="flightInstructions">اسحبيها للخلف وسيبيها تطير</p>
+    <p class="flight-instructions" id="flightInstructions">اسحبيها لتحت شمال وسيبيها تطير</p>
 
 
 <div class="arrival-picture" id="arrivalPicture" aria-hidden="true">
@@ -573,7 +573,7 @@ textarea, input, [contenteditable="true"] { -webkit-user-select: text; user-sele
     <button class="crossword-close" id="closeCrosswordSurprise" type="button" aria-label="إغلاق لعبة الكلمات المتقاطعة">×</button>
     <button class="crossword-replay" id="replayCrossword" type="button" aria-label="إعادة تشغيل اللعبة" title="إعادة تشغيل اللعبة">↻</button>
     <div class="crossword-shell">
-      <p class="crossword-instructions" id="crosswordInstructions">اكتبي الحروف الحمرا وباقي الجملة</p>
+      <p class="crossword-instructions" id="crosswordInstructions" hidden></p>
       <div class="crossword-game-area">
         <aside class="crossword-sticker" id="crosswordSticker" hidden aria-hidden="true">
           <img id="crosswordStickerImage" src="" alt="" draggable="false">
@@ -581,12 +581,12 @@ textarea, input, [contenteditable="true"] { -webkit-user-select: text; user-sele
         </aside>
         <div class="crossword-board" id="crosswordBoard" dir="ltr" role="group" aria-label="كلمات متقاطعة بالإنجليزية"></div>
       </div>
-      <p class="crossword-status" id="crosswordStatus" aria-live="polite">كمّلي الخانات الحمرا عشان تكتشفي الرسالة</p>
+      <p class="crossword-status" id="crosswordStatus" aria-live="polite"></p>
       <div class="crossword-victory" id="crosswordVictory" hidden>
-        <p class="crossword-victory-message">ALWAYS ♥ YOU FOREVER</p>
+        <p class="crossword-victory-message">ALWAYS ♥︎ YOU FOREVER</p>
         <p class="crossword-victory-thought">يعني بالله عليكي فين بقى الحكمة بقى لما تبقى O عادي كده وخلاص 🤔</p>
         <div class="crossword-victory-art-wrap"><img class="crossword-victory-art" src="assets/crossword/you-complete-me.webp" loading="lazy" alt="رسم قطعتين متكاملتين" draggable="false" decoding="async"></div>
-        <p class="crossword-victory-art-caption">You complete me <span aria-hidden="true">♥</span></p>
+        <p class="crossword-victory-art-caption">You complete me <span aria-hidden="true">♥︎</span></p>
       </div>
     </div>
     <div class="crossword-first-o" id="crosswordFirstO" hidden aria-hidden="true"><img src="assets/crossword/01-o-sad.webp" loading="lazy" alt="" decoding="async"><span>هذا زعل نبي نفرحه</span></div>
@@ -605,10 +605,10 @@ textarea, input, [contenteditable="true"] { -webkit-user-select: text; user-sele
         <svg class="xo-win-line" id="xoWinLine" viewBox="0 0 300 300" aria-hidden="true"><path id="xoWinPath" d=""></path><g id="xoWinHearts"></g></svg>
       </div>
       <p class="xo-status" id="xoStatus" aria-live="polite">Your turn.</p>
-      <div class="xo-controls"><span class="xo-score" aria-label="Heart wins"><b id="xoHeartScore">0</b><span aria-hidden="true">♥</span></span><button class="xo-reset" id="resetXoGame" type="button" aria-label="Start a new game" title="New game">↻</button></div>
+      <div class="xo-controls"><span class="xo-score" aria-label="Heart wins"><b id="xoHeartScore">0</b><span aria-hidden="true">♥︎</span></span><button class="xo-reset" id="resetXoGame" type="button" aria-label="Start a new game" title="New game">↻</button></div>
       <div class="xo-victory" id="xoVictory" aria-live="polite" hidden>
-        <p class="xo-win-title" id="xoWinTitle" dir="ltr">YOU WON MY HEART ♥</p>
-        <p class="xo-win-subtitle" id="xoWinSubtitle" dir="ltr" hidden>LOVE ALWAYS WINS ♥</p>
+        <p class="xo-win-title" id="xoWinTitle" dir="ltr">YOU WON MY HEART ♥︎</p>
+        <p class="xo-win-subtitle" id="xoWinSubtitle" dir="ltr" hidden>LOVE ALWAYS WINS ♥︎</p>
         <div class="xo-win-art-wrap"><img class="xo-win-art" src="assets/tic-tac-toe/you-won-my-heart.webp" loading="lazy" alt="For you, my favorite person" draggable="false" decoding="async"><span class="xo-heart-glow" aria-hidden="true"><i>♡</i><i>♡</i><i>♡</i></span></div>
       </div>
     </div>

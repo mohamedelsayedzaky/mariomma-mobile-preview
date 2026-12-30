@@ -2658,6 +2658,7 @@ class Viewer {
     bg.width = Math.floor(width * dpr);
     bg.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this._bgTime = undefined;
     const rng = mulberry32(9021);
     const count = Math.max(85, Math.min(185, Math.floor((width * height) / 9000)));
     const stars = this._siteStars = [];
@@ -2680,6 +2681,8 @@ class Viewer {
     const ctx = this._siteBgCtx, stars = this._siteStars;
     if (!ctx) return;
     const time = this.clock || 0;
+    if (this._bgTime !== undefined && Math.abs(time - this._bgTime) < 0.12) return;
+    this._bgTime = time;
     ctx.fillStyle = '#050507';
     ctx.fillRect(0, 0, this._siteW || 0, this._siteH || 0);
     for (let i = 0; i < stars.length; i++) {
@@ -2754,6 +2757,8 @@ class Viewer {
     const gen = this._loopGen = (this._loopGen || 0) + 1;
     const loop = (now) => {
       if (!this.running || gen !== this._loopGen) return;
+      // phones: a steady 30fps looks smoother than an uneven higher rate
+      if (matchMedia('(pointer: coarse)').matches && now - this.lastNow < 31) { requestAnimationFrame(loop); return; }
       let dt = (now - this.lastNow) / 1000; this.lastNow = now;
       if (!(dt > 0)) dt = 0; else if (dt > 0.1) dt = 0.1;
       this.clock += dt; // free clock: butterfly wings animate even while paused or held
@@ -2830,6 +2835,18 @@ window.Viewer = Viewer;
       console.error(err);
     }
   }
-  requestAnimationFrame(function () { setTimeout(go, 30); });
+  // Building the bouquet blocks the page for seconds on weak phones, so it waits until the surprise is opened.
+  var building = false;
+  function build() {
+    if (building) return; building = true;
+    var host = canvas.closest('.flower-surprise');
+    var note = document.createElement('p');
+    note.textContent = 'بنجهّز الورد…';
+    note.style.cssText = 'position:absolute;inset:0;margin:0;display:grid;place-items:center;color:#f4d99b;pointer-events:none';
+    if (host) host.appendChild(note);
+    requestAnimationFrame(function () { setTimeout(function () { go(); note.remove(); }, 60); });
+  }
+  if (canvas.closest && canvas.closest('.flower-surprise')) window.lilyBouquet = { start: build, stop: function () {}, restart: build };
+  else build();
 })();
 })();

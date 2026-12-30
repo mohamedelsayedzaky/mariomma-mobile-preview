@@ -89,8 +89,30 @@
   };
 
   const submitFrame = document.getElementById('lastPageSubmitFrame');
+  let loadTimer = 0;
+  function endPending() {
+    pendingSubmission = false;
+    window.clearTimeout(submitTimeout);
+    window.clearTimeout(loadTimer);
+    submitButton.disabled = false;
+  }
+  function finishSend() {
+    endPending();
+    form.reset();
+    message.placeholder = '│';
+    status.textContent = '';
+    form.hidden = true;
+    thanks.hidden = false;
+    window.dispatchEvent(new CustomEvent('birthday:last-message-sent'));
+    window.setTimeout(() => { thanks.hidden = true; form.hidden = false; }, 4000);
+  }
+  // Fallback when no reply arrives: the receiver page loading means the message was delivered.
+  submitFrame?.addEventListener('load', () => {
+    if (!pendingSubmission || !navigator.onLine) return;
+    loadTimer = window.setTimeout(() => { if (pendingSubmission) finishSend(); }, 2500);
+  });
   window.addEventListener('message', event => {
-    if (!pendingSubmission || event.source !== submitFrame?.contentWindow) return;
+    if (!pendingSubmission) return; // Apps Script replies from a nested frame, so only the origin is checked
     let host = '';
     try { host = new URL(event.origin).hostname; } catch (_) { return; }
     const trustedOrigin = host === 'script.google.com'
@@ -98,15 +120,8 @@
       || host.endsWith('.script.googleusercontent.com');
     if (!trustedOrigin || event.data?.channel !== 'birthday-message-form') return;
 
-    pendingSubmission = false;
-    window.clearTimeout(submitTimeout);
-    submitButton.disabled = false;
-    if (event.data.result === 'ok') {
-      form.hidden = true;
-      thanks.hidden = false;
-      window.dispatchEvent(new CustomEvent('birthday:last-message-sent'));
-      return;
-    }
+    if (event.data.result === 'ok') { finishSend(); return; }
+    endPending();
     status.textContent = event.data.result === 'invalid'
       ? 'الرسالة مش كاملة؛ جربي تاني.'
       : 'الإرسال ما تمش. سيبي الرسالة مكانها وجربي تاني.';

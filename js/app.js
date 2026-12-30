@@ -948,6 +948,7 @@ function launchFireworks() {
     return{dpr:isSmall?1.5:1.15,base:isSmall?20:32,boost:isSmall?28:42,cap:isSmall?260:360,rockets:isSmall?10:14,interval:isSmall?420:340};
   }
   let dens=density();
+  lastLaunch=performance.now()-dens.interval;
   const trimToDensity=()=>{if(particles.length>dens.cap)particles.splice(0,particles.length-dens.cap);if(confetti.length>dens.cap)confetti.splice(0,confetti.length-dens.cap);};
   const resize=()=>{const dpr=Math.min(devicePixelRatio||1,dens.dpr);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();addEventListener('resize',resize,{passive:true});
@@ -958,6 +959,8 @@ function launchFireworks() {
     if(heroVisible&&birthdayWelcome.classList.contains('is-active')&&!document.hidden&&!fireworksLoop){lastFrame=0;lastRa=0;fireworksLoop=requestAnimationFrame(frame);}
     else if(!heroVisible&&fireworksLoop){cancelAnimationFrame(fireworksLoop);fireworksLoop=0;ctx.clearRect(0,0,innerWidth,innerHeight);lastFrame=0;lastRa=0;}
   },{threshold:0});
+  const heroRect=$('#welcomeHero').getBoundingClientRect();
+  heroVisible=heroRect.top<innerHeight&&heroRect.bottom>0;
   heroObserver.observe($('#welcomeHero'));
   const stopFireworks=()=>{
     cancelAnimationFrame(fireworksLoop);fireworksLoop=0;
@@ -1069,7 +1072,7 @@ function updateEnvelopeApproach() {
   const rect=letterScrollStage.getBoundingClientRect();
   document.body.classList.toggle('envelope-scene-active',rect.bottom>0&&rect.top<innerHeight);
   if(newEnvelope.classList.contains('is-sealing')||newEnvelope.classList.contains('is-opening')||newEnvelope.classList.contains('is-open')) return;
-  const travel=letterScrollStage.offsetHeight-innerHeight;
+  const travel=rect.height-innerHeight;
   const progress=travel>8?Math.max(0,Math.min(1,-rect.top/travel)):Math.max(0,Math.min(1,(innerHeight-rect.top)/Math.max(1,innerHeight)));
   newEnvelope.classList.toggle('is-near-open',!envelopeReducedMotion.matches&&progress>.74);
 }
@@ -1086,7 +1089,7 @@ const envelopeLetterLines = [
   ['letterQueenLine','🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻 مريومتي 🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻🫶🏻'],
   ['letterParagraph1','كل سنة وانتي طيبه وبالف خير يا حبيبتي ان شاء الله تكون سنة حلوة عليكي واشوفك دايما مبسوطه وسعيده يارب وتحققي اللي بتحلمي بيه يا احلى مريومه'],
   ['letterParagraph2','مبسوط اوي انك في حياتي بجد وبجد مهما كتبت وقولت الكلام مش هيبقى كفاية انه يعبر او يوصلك قد ايه انا بحبك والله ❤️ ربنا يخليكي ليا يا حياتي واتمنى نفضل حلوين كده ومفيش حاجة تبعدنا عن بعض في يوم من الايام يارب ويارب نخلص السنة دي على خير ونطلع بكلين شييت حلوة كده'],
-  ['letterParagraph3Text','عيد ميلاد سعيد يا مريومه وبالمناسبه الحلوة دي ممكن نعمل ماتشينج بكرة اختاري اللون اللي انتي عايزاه وتوكلنا على الله'],
+  ['letterParagraph3Text','عيد ميلاد سعيد يا مريومه وبالمناسبه الحلوة دي عاوزين نعمل ماتشينج بكرة اختاري اللون اللي انتي عايزاه وتوكلنا على الله'],
   ['letterParty','🥳🥳🥳🥳🥳'],
   ['letterSignoff','بحبك مووووووووووتتتتتتتتتت❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️']
 ];
@@ -1243,6 +1246,12 @@ function flyTowardBoy(startX=0,startY=0){
   const arc=Math.min(118,Math.max(26,chordLen*.2));
   const c1={x:startX+chordX*.2+normX*arc*1.06,y:startY+chordY*.2+normY*arc*1.06};
   const c2={x:startX+chordX*.68+normX*arc*.96,y:startY+chordY*.68+normY*arc*.96};
+  if(matchMedia('(max-width:700px)').matches){
+    const baseCenterX=current.x-startX,safeHalf=girlRect.width*.5,edge=10;
+    const minX=edge+safeHalf-baseCenterX,maxX=sceneRect.width-edge-safeHalf-baseCenterX;
+    c1.x=Math.max(minX,Math.min(maxX,c1.x));
+    c2.x=Math.max(minX,Math.min(maxX,c2.x));
+  }
   const flightPath="M"+startX.toFixed(1)+" "+startY.toFixed(1)+" C"+c1.x.toFixed(1)+" "+c1.y.toFixed(1)+" "+c2.x.toFixed(1)+" "+c2.y.toFixed(1)+" "+endX.toFixed(1)+" "+endY.toFixed(1);
   const done=()=>{
     clearCoil();

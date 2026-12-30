@@ -2563,3 +2563,15 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 .xo-win-title,.xo-win-subtitle,.xo-score>span,.crossword-victory-message,.crossword-victory-art-caption span{font-variant-emoji:text;color:currentColor;-webkit-text-fill-color:currentColor}
 .xo-win-title,.xo-win-subtitle{color:#651d20;-webkit-text-fill-color:#651d20}
 .crossword-victory-message,.crossword-victory-art-caption span{color:#e4c574;-webkit-text-fill-color:#e4c574}
+
+/* Mobile polish: keep the envelope viewport stable during browser-toolbar changes. */
+@media(max-width:700px){
+  .letter-scroll-stage{min-height:100svh!important}
+  .envelope-screen,.birthday-envelope{height:100svh;min-height:100svh}
+}
+.marioma-sitting-scene .scene-lettering-copy{
+  display:grid;place-items:center;height:auto;min-height:2.8em;padding:.15em .25em;
+  color:#f6c4d0;font:600 clamp(15px,3.7vw,25px)/1.4 'Tajawal',Arial,sans-serif;
+  direction:rtl;text-align:center;text-wrap:balance;
+  text-shadow:0 2px 5px #421628c9,0 0 12px #ee91b6a8;
+}

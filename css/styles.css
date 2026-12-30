@@ -2370,7 +2370,7 @@ body.last-page-open .birthday-flow,body.last-page-open .birthday-flow *,body.las
 /* Dynamic viewport units: no bottom bands / cut-off scenes when the mobile browser toolbar hides. */
 .experience.birthday-active,.birthday-flow,.birthday-screen{min-height:100svh;min-height:100dvh}
 .birthday-welcome .welcome-hero{min-height:100svh;min-height:100dvh}
-.letter-scroll-stage{min-height:100svh!important;min-height:100dvh!important}
+.letter-scroll-stage{min-height:176svh!important;min-height:176dvh!important}
 .envelope-screen{position:sticky;top:0;height:100svh;height:100dvh;min-height:100svh;min-height:100dvh}
 .birthday-envelope{height:100svh;height:100dvh}
 .flight-screen.cake-view{height:100svh;height:100dvh;min-height:100svh;min-height:100dvh;max-height:100svh;max-height:100dvh}

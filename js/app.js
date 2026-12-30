@@ -1132,10 +1132,12 @@ function revealBirthdayLetter() {
   envelopeOpening=true;
   letterRibbon.disabled=true;
   newEnvelope.style.setProperty('--envelope-reveal-bottom','0%');
+  newEnvelope.classList.add('is-sealing');
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  newEnvelope.classList.add('is-opening');
-  if(reducedMotion){void finishBirthdayLetterReveal();return;}
-  window.setTimeout(()=>void finishBirthdayLetterReveal(),720);
+  if(reducedMotion){newEnvelope.classList.add('is-engraving','is-opening');void finishBirthdayLetterReveal();return;}
+  window.setTimeout(()=>newEnvelope.classList.add('is-engraving'),680);
+  window.setTimeout(()=>newEnvelope.classList.add('is-opening'),1660);
+  window.setTimeout(()=>void finishBirthdayLetterReveal(),3060);
 }
 letterRibbon.addEventListener('click',revealBirthdayLetter);
 $('#toFlight').addEventListener('click',()=>{

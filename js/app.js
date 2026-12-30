@@ -167,7 +167,14 @@ async function primeJourneyMedia() {
     () => preloadSection('#crosswordSurprise'),
     () => preloadSection('#xoSurprise')
   ];
-  for (const step of steps) await step();
+  for (const step of steps) {
+    await step();
+    // Yield to the main thread between sections so background warming never competes with an active animation.
+    await new Promise(resolve => {
+      if ('requestIdleCallback' in window) requestIdleCallback(resolve, { timeout: 500 });
+      else window.setTimeout(resolve, 120);
+    });
+  }
 }
 function scheduleJourneyPrime() {
   if (journeyPrimeScheduled) return;
@@ -403,13 +410,18 @@ async function begin() {
   stopTubesBackground();
   $("#experience").classList.add("is-open", "birthday-active");
   $("#birthdayWelcome").classList.add("is-active");
-  loadDeferredImages($("#birthdayWelcome"));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  // Start the fireworks render loop before any image/decode work so the first frame is never delayed.
+  launchFireworks();
+  window.setTimeout(() => loadDeferredImages($("#birthdayWelcome")), 0);
   const warmBouquet = () => window.lilyBouquet?.start();
   if (window.requestIdleCallback) window.requestIdleCallback(warmBouquet, { timeout: 5000 });
   else window.setTimeout(warmBouquet, 1400);
-  void primeJourneyMedia();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  launchFireworks();
+  const warmJourney = () => { if (!document.hidden) void primeJourneyMedia(); };
+  if (!journeyPrimeStarted) {
+    if (window.requestIdleCallback) window.requestIdleCallback(warmJourney, { timeout: 1200 });
+    else window.setTimeout(warmJourney, 400);
+  }
 }
 let startResponseShown = false, startResponseAt = 0;
 $("#startBtn").addEventListener("click", () => {
@@ -1236,7 +1248,7 @@ function flyTowardBoy(startX=0,startY=0){
     clearCoil();
     const landed=traveler.getBoundingClientRect(),gap=6;
     const settleX=approachRight?Math.max(0,Math.min(boyRect.right+gap-landed.left,sceneRect.right-landed.right)):Math.min(0,Math.max(boyRect.left-gap-landed.right,sceneRect.left-landed.left));
-    const settleY=boyRect.bottom-landed.bottom-boyRect.height*.1;
+    const settleY=Math.max(0,boyRect.bottom-landed.bottom);
     if(window.gsap) gsap.to(traveler,{x:`+=${settleX}`,y:`+=${settleY}`,duration:.32,ease:'power2.out',onComplete:showArrivalSequence});
     else {
       traveler.style.transition='transform .32s cubic-bezier(.2,.72,.2,1)';
@@ -2987,7 +2999,7 @@ if ('IntersectionObserver' in window) {
     const naturalHeartWin = Boolean(line);
     xoWinTitle.hidden = !naturalHeartWin;
     xoWinSubtitle.hidden = naturalHeartWin;
-    xoWinTitle.textContent = 'YOU WON MY HEART ♥';
+    xoWinTitle.textContent = 'YOU WON MY HEART ♥\uFE0E';
     xoVictory.hidden = false;
     loadDeferredImages(xoVictory);
     if (xoConfetti) {
@@ -3095,7 +3107,7 @@ if ('IntersectionObserver' in window) {
       xoWinPath.style.strokeDashoffset = '';
     }
     if (xoVictory) xoVictory.hidden = true;
-    if (xoWinTitle) { xoWinTitle.textContent = 'YOU WON MY HEART ♥'; xoWinTitle.hidden = false; }
+    if (xoWinTitle) { xoWinTitle.textContent = 'YOU WON MY HEART ♥\uFE0E'; xoWinTitle.hidden = false; }
     if (xoWinSubtitle) xoWinSubtitle.hidden = true;
     if (xoStatus) xoStatus.textContent = 'Your turn.';
     renderXoBoard();

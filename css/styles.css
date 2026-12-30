@@ -2559,7 +2559,7 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 /* Performance: isolate claw-window inline updates from the rest of the page (no visual change). */
 .claw-window { contain: layout style; }
 
-/* Keep the win hearts in text color on iOS instead of the platform emoji red. */
-.xo-win-title,.xo-win-subtitle,.xo-score>span,.crossword-victory-message,.crossword-victory-art-caption span{font-family:Georgia,"Times New Roman",serif!important;font-variant-emoji:text;color:currentColor;-webkit-text-fill-color:currentColor}
+/* Keep the win hearts in text color on iOS instead of the platform emoji red, without overriding each phrase's own font. */
+.xo-win-title,.xo-win-subtitle,.xo-score>span,.crossword-victory-message,.crossword-victory-art-caption span{font-variant-emoji:text;color:currentColor;-webkit-text-fill-color:currentColor}
 .xo-win-title,.xo-win-subtitle{color:#651d20;-webkit-text-fill-color:#651d20}
 .crossword-victory-message,.crossword-victory-art-caption span{color:#e4c574;-webkit-text-fill-color:#e4c574}

@@ -1686,30 +1686,33 @@ async function startBlowDetection() {
     const spectrum = new Float32Array(analyser.frequencyBinCount);
     const binHz = micContext.sampleRate / analyser.fftSize;
     const lowBin = Math.max(2, Math.round(320 / binHz));
-    const hiBin = Math.min(analyser.frequencyBinCount - 1, Math.round(4200 / binHz));
-    const winBin = Math.max(lowBin + 1, Math.round(1000 / binHz));
+    const hiBin = Math.min(analyser.frequencyBinCount - 1, Math.round(4500 / binHz));
+    const winBin = Math.max(1, Math.round(300 / binHz));
     let held = 0, last = 0, floor = .006;
     $('#blowBtn').classList.add('is-listening'); $('#blowBtn').textContent = 'انفخي في المايك…';
     $('#cakeHint').textContent = 'بنسمع النفخة لحظيًا عشان نطفي الشمعة؛ أي صوت تاني مش هيطفيها. الصوت مش بيتسجل.';
-    // A blow is sustained air noise: loud vs the room's own noise floor, bass-weighted and spectrally flat.
-    // Speech, music and hums are tonal (high flatness) so they never count; the floor drifts down fast on quiet
-    // and creeps up slowly on steady background, so a blow that starts on the very first frame still registers.
+    // A blow is sustained broadband air noise. Android mics often high-pass and process away the bass,
+    // so we judge flatness across 300-4500Hz plus a low peak ratio instead of relying on low-band energy;
+    // speech, music and hums are tonal (spiky spectrum) so they never count. The floor drifts down fast on
+    // quiet and creeps up slowly on steady background, so a blow that starts on the very first frame still registers.
     const looksLikeBlow = (rms, step) => {
       const k = Math.min(step || 16, 60) / 1000;
       if (rms < floor) floor += (rms - floor) * Math.min(1, k * 8);
       else floor += (rms - floor) * k * .55;
-      if (rms <= .032 || rms < floor * 1.85) return false;
+      if (rms <= .016 || rms < floor * 1.55) return false;
       analyser.getFloatFrequencyData(spectrum);
-      let low = 0, mid = 0, sumDbW = 0, sumLinW = 0;
+      let low = 0, mid = 0, sumDbW = 0, sumLinW = 0, maxLinW = 0;
       for (let i = 1; i <= hiBin; i += 1) {
         const lin = Math.pow(10, spectrum[i] / 20);
         if (i <= lowBin) low += lin; else mid += lin;
-        if (i >= winBin) { sumDbW += spectrum[i]; sumLinW += lin; }
+        if (i >= winBin) { sumDbW += spectrum[i]; sumLinW += lin; if (lin > maxLinW) maxLinW = lin; }
       }
       const nW = hiBin - winBin + 1;
       const geoW = Math.exp((sumDbW / nW) * Math.LN10 / 20);
       const flatWin = (sumLinW / nW) / Math.max(.0001, geoW);
-      return low / Math.max(.0001, low + mid) > .24 && flatWin < 2.6;
+      const peakRatio = maxLinW / Math.max(.0001, sumLinW / nW);
+      const lowRatio = low / Math.max(.0001, low + mid);
+      return flatWin < 3 && peakRatio < 8 && lowRatio < .85;
     };
     const listen = (now) => {
       if (candleOut || !micContext) return;
@@ -1718,8 +1721,8 @@ async function startBlowDetection() {
       const rms = Math.sqrt(energy / wave.length);
       // short gaps inside a blow only drain the total instead of resetting it
       const step = last ? Math.min(now - last, 60) : 16; last = now;
-      held = looksLikeBlow(rms, step) ? held + step : Math.max(0, held - step * 2);
-      if (held >= 280) { extinguish(); return; }
+      held = looksLikeBlow(rms, step) ? held + step : Math.max(0, held - step * 1.5);
+      if (held >= 250) { extinguish(); return; }
       micFrame = requestAnimationFrame(listen);
     };
     micFrame = requestAnimationFrame(listen);

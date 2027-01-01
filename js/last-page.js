@@ -41,10 +41,12 @@
     { text: 'bright', bright: true },
     { text: 'sweet' },
     { text: 'my favorite person', favorite: true },
-    { text: '♡ MARIIOOOMMMA 🫶🏻 ♡', personal: true, duration: 4300 }
+    { text: '🫶🏻 ♡ MARIIOOOMMMA 🫶🏻 ♡', personal: true, duration: 4300 }
   ];
   let wordIndex = 0;
   let wordSwapTimer = 0;
+  let wordWidthTimer = 0;
+  const wordReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let wordsStarted = false;
   let pendingSubmission = false;
   let submitTimeout = 0;
@@ -63,6 +65,7 @@
         const nextIndex = (wordIndex + 1) % words.length;
         const next = words[nextIndex];
         const outgoing = word;
+        const startWidth = wordWrap.getBoundingClientRect().width;
         const incoming = document.createElement('span');
         incoming.className = 'last-birthday-word is-entering';
         incoming.setAttribute('aria-live', 'polite');
@@ -75,6 +78,20 @@
         outgoing.classList.add('is-leaving');
         wordWrap.append(incoming);
         wordWrap.classList.toggle('has-personal', Boolean(next.personal));
+        window.clearTimeout(wordWidthTimer);
+        if (!wordReduceMotion && startWidth > 0) {
+          const wrapStyle = window.getComputedStyle(wordWrap);
+          const targetWidth = incoming.getBoundingClientRect().width + (parseFloat(wrapStyle.paddingLeft) || 0) + (parseFloat(wrapStyle.paddingRight) || 0);
+          wordWrap.style.transition = 'none';
+          wordWrap.style.width = startWidth + 'px';
+          void wordWrap.offsetWidth;
+          wordWrap.style.transition = 'width .52s cubic-bezier(.22,.75,.25,1)';
+          wordWrap.style.width = targetWidth + 'px';
+          wordWidthTimer = window.setTimeout(() => {
+            wordWrap.style.transition = 'none';
+            wordWrap.style.width = '';
+          }, 640);
+        }
         window.clearTimeout(wordSwapTimer);
         wordSwapTimer = window.setTimeout(() => {
           outgoing.remove();

@@ -2899,6 +2899,10 @@ window.Viewer = Viewer;
       const finish = function () {
         viewer.sceneReady = true;
         try { viewer.layout(); } catch (_) {}
+        // site mode builds the scene lazily, so the GL cell buffer was allocated against an empty scene during construction
+        if (viewer.gl && (!viewer.cellBuf || viewer.cellBuf.length !== viewer.scene.cols * viewer.scene.rows * 4)) {
+          try { viewer.initGL(viewer.canvas); } catch (_) {}
+        }
         window.lilyBouquet = {
           viewer: viewer,
           start: replay,

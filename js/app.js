@@ -406,7 +406,7 @@ function loadLilyBouquet() {
   if (!lilyBouquetPromise) {
     lilyBouquetPromise = new Promise(resolve => {
       const script = document.createElement('script');
-      script.src = 'js/lily-bouquet.js?v=39';
+      script.src = 'js/lily-bouquet.js?v=40';
       script.async = true;
       script.onload = () => resolve(window.lilyBouquet || null);
       script.onerror = () => { lilyBouquetPromise = null; resolve(null); };
@@ -1439,6 +1439,7 @@ function resetTravelerLayers(){
   $$('.traveler-shadow').forEach(node=>node.remove());
 }
 function resetTraveler(){
+  const flightNote=$('#flightInstructions');if(flightNote)flightNote.textContent='اسحبيها لتحت شمال وسيبيها تطير';
   flightState='resetting';traveler.classList.remove('is-dragging','is-ready','is-launching');traveler.classList.add('is-resetting');dragData=null;clearCoil();
   if(window.gsap)gsap.to(traveler,{x:0,y:0,rotation:0,scale:1,duration:.72,ease:'elastic.out(1,.55)',onComplete:()=>{flightState='waiting';traveler.classList.remove('is-resetting');travelerDrag?.update(true);}});
   else{traveler.style.transform='';traveler.style.left='';traveler.style.top='';traveler.style.bottom='';flightState='waiting';traveler.classList.remove('is-resetting');}
@@ -1477,6 +1478,7 @@ function showArrivalSequence(){
 }
 function flyTowardBoy(startX=0,startY=0){
   if(flightState==='launching'||flightState==='met')return;
+  const flightNote=$('#flightInstructions');if(flightNote)flightNote.textContent='الله ينور';
   flightState='launching';arrivalWipeStarted=false;traveler.classList.remove('is-dragging','is-ready');traveler.classList.add('is-launching');
   travelerDrag?.disable();
   const sceneRect=slingshotScene.getBoundingClientRect(),girlRect=traveler.getBoundingClientRect(),boyRect=waitingCharacter.getBoundingClientRect();

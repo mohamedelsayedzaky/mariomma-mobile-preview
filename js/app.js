@@ -43,8 +43,8 @@ function closeGalaxyGallery() {
   document.body.classList.remove('galaxy-open');
   document.getElementById('clawGrab')?.focus({ preventScroll: true });
 }
-// وضع معاينة مؤقت: يفتح الرحلة فورًا. عطّله قبل النشر الحقيقي.
-const previewMode = true; // معاينة محلية فقط؛ لا تنشر هذا التغيير
+// وضع المعاينة مقفول: الرحلة بتفتح بس بعد ما العداد يوصل صفر وميعاد الميلاد ييجي.
+const previewMode = false;
 const localSectionPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
 // منتصف الليل في القاهرة، 2 يناير 2027 (UTC+2).
 const birthdayAt = new Date('2027-01-01T22:00:00Z');
@@ -399,10 +399,53 @@ function ensureFullStyles() {
     window.setTimeout(finish, 2600);
   });
 }
+// موسيقى عيد الميلاد: بتبدأ بتداخل قصير وهادي مع أول ضغطة على GO، وبتلف من غير ما تبان إنها خلصت،
+// وبتقف لوحدها أول ما المتصفح يتقفل لأن الصوت معاشش غير جوه الصفحة دي.
+const birthdayMusic = { state: null };
+function playBirthdayMusicFallback() {
+  if (document.getElementById('birthdayMusicFallback')) return;
+  const el = document.createElement('audio');
+  el.id = 'birthdayMusicFallback';
+  el.loop = true;
+  el.src = 'assets/audio/happy-birthday.mp3';
+  el.volume = .5;
+  document.body.appendChild(el);
+  el.play().catch(() => {});
+}
+function startBirthdayMusic() {
+  if (birthdayMusic.state) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) { playBirthdayMusicFallback(); return; }
+  const ctx = new AudioCtx(); // created inside the GO gesture so autoplay policy lets it run
+  birthdayMusic.state = { ctx, source: null };
+  (async () => {
+    try {
+      if (ctx.state === 'suspended') await ctx.resume();
+      const res = await fetch('assets/audio/happy-birthday.mp3', { cache: 'default' });
+      if (!res.ok) throw new Error('music request failed');
+      const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.5, ctx.currentTime + 1.3);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true; // sample-accurate seamless loop: the track never sounds finished
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start();
+      birthdayMusic.state.source = source;
+    } catch (_) {
+      try { ctx.close(); } catch (e) { /* already closed */ }
+      birthdayMusic.state = null;
+      playBirthdayMusicFallback();
+    }
+  })();
+}
 async function begin() {
   if (started || (!previewMode && !arrivalReached())) return;
   // Start the experience immediately. Optional drag helpers continue loading in the background.
   started = true;
+  startBirthdayMusic();
   $("#startBtn").classList.remove("is-inviting");
   setHourglassHeat(0);
   await ensureFullStyles();
@@ -728,7 +771,6 @@ function tick() {
     const titleNode = $(".premiere-title");
     if (titleNode.dataset.arrivedTitle !== "1") { titleNode.dataset.arrivedTitle = "1"; titleNode.innerHTML = "دلوقتي تمّت" + "<br>" + "<em>حبيبتي عامها الـ 18 ✦</em>"; }
     $("#startBtn").textContent = "GO";
-    if (!previewMode) begin();
     return;
   }
   // آخر دقيقة: العد بينبض دهبي كل ثانية وتوهّج الساعة يزيد كل ما الوقت يقرب يخلص.
@@ -1439,12 +1481,17 @@ async function startBlowDetection() {
     const lowBin = Math.max(2, Math.round(320 / binHz));
     const hiBin = Math.min(analyser.frequencyBinCount - 1, Math.round(4200 / binHz));
     const winBin = Math.max(lowBin + 1, Math.round(1000 / binHz));
-    let held = 0, last = 0;
+    let held = 0, last = 0, floor = .006;
     $('#blowBtn').classList.add('is-listening'); $('#blowBtn').textContent = 'انفخي في المايك…';
     $('#cakeHint').textContent = 'بنسمع النفخة لحظيًا عشان نطفي الشمعة؛ أي صوت تاني مش هيطفيها. الصوت مش بيتسجل.';
-    // A blow is sustained low-band air noise; windowed spectral flatness rejects tonal sounds (speech/music/hums).
-    const looksLikeBlow = (rms) => {
-      if (rms <= .045) return false;
+    // A blow is sustained air noise: loud vs the room's own noise floor, bass-weighted and spectrally flat.
+    // Speech, music and hums are tonal (high flatness) so they never count; the floor drifts down fast on quiet
+    // and creeps up slowly on steady background, so a blow that starts on the very first frame still registers.
+    const looksLikeBlow = (rms, step) => {
+      const k = Math.min(step || 16, 60) / 1000;
+      if (rms < floor) floor += (rms - floor) * Math.min(1, k * 8);
+      else floor += (rms - floor) * k * .55;
+      if (rms <= .032 || rms < floor * 1.85) return false;
       analyser.getFloatFrequencyData(spectrum);
       let low = 0, mid = 0, sumDbW = 0, sumLinW = 0;
       for (let i = 1; i <= hiBin; i += 1) {
@@ -1455,7 +1502,7 @@ async function startBlowDetection() {
       const nW = hiBin - winBin + 1;
       const geoW = Math.exp((sumDbW / nW) * Math.LN10 / 20);
       const flatWin = (sumLinW / nW) / Math.max(.0001, geoW);
-      return low / Math.max(.0001, low + mid) > .1 && flatWin < 1.7;
+      return low / Math.max(.0001, low + mid) > .24 && flatWin < 2.6;
     };
     const listen = (now) => {
       if (candleOut || !micContext) return;
@@ -1464,8 +1511,8 @@ async function startBlowDetection() {
       const rms = Math.sqrt(energy / wave.length);
       // short gaps inside a blow only drain the total instead of resetting it
       const step = last ? Math.min(now - last, 60) : 16; last = now;
-      held = looksLikeBlow(rms) ? held + step : Math.max(0, held - step * 2);
-      if (held >= 320) { extinguish(); return; }
+      held = looksLikeBlow(rms, step) ? held + step : Math.max(0, held - step * 2);
+      if (held >= 280) { extinguish(); return; }
       micFrame = requestAnimationFrame(listen);
     };
     micFrame = requestAnimationFrame(listen);

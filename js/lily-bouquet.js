@@ -273,12 +273,13 @@ function tube(path, radius, spacing) {
 /* ---------- builders (paper, ribbon, leaves, rose) ---------- */
 function linearOrder(n) { const out = new Float64Array(n); for (let i = 0; i < n; i++) out[i] = (i * 0.6180339887) % 1.0; return out; }
 
-function buildPaper(points, spacing) {
+function* buildPaper(points, spacing) {
   const stops = [0.0, 0.10, 0.16, 0.50, 0.78, 1.0, 1.2];
   const radii = [0.95, 0.42, 0.36, 1.34, 2.16, 2.76, 3.18];
   const heights = [-5.15, -4.42, -4.10, -2.10, -0.80, 0.02, 0.52];
   const layers = [[5, 0.2, 0.0], [6, 0.75, 0.09]];
   for (let layer = 0; layer < 2; layer++) {
+    yield;
     const [corners, turn, gap] = layers[layer];
     const C = Math.floor(TAU * 2.5 / spacing), R = Math.floor(6.4 / spacing);
     const a = linspace(0, TAU, C + 1); // endpoint=False -> first C values
@@ -287,6 +288,7 @@ function buildPaper(points, spacing) {
     const qArr = new Float32Array(R * C), rArr = new Float32Array(R * C);
     const keep = new Uint8Array(R * C), order = spreadOrder(R, C);
     for (let c = 0; c < C; c++) {
+      if ((c & 15) === 15) yield;
       const aa = a[c];
       const wedge = Math.abs((((aa / TAU * corners + turn) % 1.0) + 1.0) % 1.0 * 2 - 1);
       const fold = Math.sin(aa * corners * 3 + 1.4 * layer) + 0.5 * Math.sin(aa * corners * 5 + 2.0);
@@ -310,6 +312,7 @@ function buildPaper(points, spacing) {
       }
     }
     const nrm = sheetNormals(grid, R, C);
+    yield;
     // split rows into 14 and cols into 24 (numpy array_split)
     function splitRanges(n, parts) {
       const base = Math.floor(n / parts), rem = n % parts, out = []; let at = 0;
@@ -317,8 +320,10 @@ function buildPaper(points, spacing) {
       return out;
     }
     const rRanges = splitRanges(R, 14), cRanges = splitRanges(C, 24);
+    let blockIdx = 0;
     for (const [r0, r1] of rRanges) {
       for (const [c0, c1] of cRanges) {
+        if ((blockIdx++ & 7) === 7) yield;
         let cnt = 0;
         for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) if (keep[r * C + c]) cnt++;
         if (cnt === 0) continue;
@@ -342,7 +347,7 @@ function buildPaper(points, spacing) {
   }
 }
 
-function buildRibbon(points, spacing, ribbonStream) {
+function* buildRibbon(points, spacing, ribbonStream) {
   const C = Math.floor(TAU * 0.5 / spacing), R = Math.max(6, Math.floor(0.34 / spacing));
   const a = linspace(0, TAU, C + 1);
   const h = linspace(-1, 1, R);
@@ -356,12 +361,14 @@ function buildRibbon(points, spacing, ribbonStream) {
       mixTo(color, i * 3, RGB.RIBBON_DARK, RGB.RIBBON_LIGHT, tone);
     }
   }
+  yield;
   points.add(grid, sheetNormals(grid, R, C), color, RIBBON_M, spreadOrder(R, C));
   const front = [0.0, -4.20, 0.52];
   for (const sign of [-1, 1]) {
     const loop = bezier([[0, 0, 0], [sign * 0.85, 0.80, 0.16], [sign * 1.45, -0.25, 0.20], [0, 0, 0.10]], 60);
     const tail = bezier([[0, 0, 0.05], [sign * 0.20, -0.35, 0.22], [sign * 0.28, -0.75, 0.20], [sign * 0.62, -1.22, 0.30]], 40);
     for (const [path, width, isLoop] of [[loop, 0.17, true], [tail, 0.13, false]]) {
+      yield;
       const n = Math.floor(pathLength(path) / spacing);
       const t = linspace(0, 1, n);
       const center = resample(path, n);
@@ -375,6 +382,7 @@ function buildRibbon(points, spacing, ribbonStream) {
         tang[i * 3] = (center[i1 * 3] - center[i0 * 3]) / den; tang[i * 3 + 1] = (center[i1 * 3 + 1] - center[i0 * 3 + 1]) / den; tang[i * 3 + 2] = (center[i1 * 3 + 2] - center[i0 * 3 + 2]) / den;
       }
       for (let i = 0; i < n; i++) {
+        if ((i & 15) === 15) yield;
         const tx = tang[i * 3], ty = tang[i * 3 + 1], tz = tang[i * 3 + 2];
         // flat = normalize(cross(tangent, [0,0,1]))
         let fx = ty * 1, fy = -tx * 1, fz = 0;
@@ -393,11 +401,13 @@ function buildRibbon(points, spacing, ribbonStream) {
         }
       }
       points.add(g, sheetNormals(g, n, NV), cc, RIBBON_M, spreadOrder(n, NV));
+      yield;
     }
   }
   // ball: 900 normals from recorded stream
   const nrm = new Float32Array(900 * 3), pos = new Float32Array(900 * 3), col = new Float32Array(900 * 3);
   for (let i = 0; i < 900; i++) {
+    if ((i & 127) === 127) yield;
     const nx = ribbonStream.next(), ny = ribbonStream.next(), nz = ribbonStream.next();
     const l = Math.hypot(nx, ny, nz); const d = l > 1e-9 ? 1 / l : 1e9;
     const x = nx * d, y = ny * d, z = nz * d;
@@ -409,12 +419,13 @@ function buildRibbon(points, spacing, ribbonStream) {
   points.close();
 }
 
-function visibleFromOutside(pos, size) {
+function* visibleFromOutside(pos, size) {
   const n = pos.length / 3, seen = new Uint8Array(n);
   const views = [[0.0, 0.0]];
   for (const polar of [0.45, 0.90, 1.35]) for (let k = 0; k < 10; k++) views.push([polar, TAU * k / 10]);
   const xA = new Float64Array(n), yA = new Float64Array(n), dA = new Float64Array(n), cellA = new Int32Array(n);
   for (const [polar, azimuth] of views) {
+    yield;
     const axis = direction(polar, azimuth);
     const fr = flowerFrame(axis, 0.0);
     let xmin = Infinity, ymin = Infinity, xmax = -Infinity, ymax = -Infinity;
@@ -444,12 +455,13 @@ function visibleFromOutside(pos, size) {
 /* Build one rose into points.
    kept: array of Uint8Array per petal (already reshaped match ns*nu), or null.
    Returns raw petal pos arrays (for rose_visibility). */
-function buildRose(points, axis, light, dark, spin, spacing, lilyDirs, kept) {
+function* buildRose(points, axis, light, dark, spin, spacing, lilyDirs, kept) {
   const frame = flowerFrame(axis, spin);
   const origin = [DOME_CENTER[0] + axis[0] * 1.60, DOME_CENTER[1] + axis[1] * 1.60, DOME_CENTER[2] + axis[2] * 1.60];
   const petals = 17;
   const rawParts = [];
   for (let k = 0; k < petals; k++) {
+    yield;
     const q = k / (petals - 1);
     const reach = ROSE_SIZE * (0.95 + 0.22 * q);
     const span = 1.35 - 0.50 * q;
@@ -461,6 +473,7 @@ function buildRose(points, axis, light, dark, spin, spacing, lilyDirs, kept) {
     const pos = new Float32Array(ns * nu * 3), color = new Float32Array(ns * nu * 3);
     const order = spreadOrder(ns, nu);
     for (let i = 0; i < ns; i++) {
+      if ((i & 7) === 7) yield;
       const ss = s[i];
       const curl = 0.55 * q * smoothstep(0.62, 1.0, ss);
       const tone = clamp(smoothstep(0.62, 1.0, ss) * (0.85 + 0.15 * q) + 0.08 * Math.sin(k * 2.1), 0, 1);
@@ -509,25 +522,27 @@ function buildRose(points, axis, light, dark, spin, spacing, lilyDirs, kept) {
       // Python: points.add(pos[keep], ..., spread_order(...)[keep])
       points.add(p2, n2, c2, ROSE_M, o2);
     }
+    yield;
   }
   points.close(axis, -0.60);
   return rawParts;
 }
 
-function roseVisibility(spacing, lilyDirs) {
+function* roseVisibility(spacing, lilyDirs) {
   const sample = new Points();
   const up = [0.0, 1.0, 0.0];
-  const rawParts = buildRose(sample, up, RGB.ROSE_PINK, RGB.ROSE_PINK_DARK, 0.0, spacing, [up], null);
+  const rawParts = yield* buildRose(sample, up, RGB.ROSE_PINK, RGB.ROSE_PINK_DARK, 0.0, spacing, [up], null);
+  yield;
   const lens = rawParts.map(p => p.length / 3); let total = 0; for (const n of lens) total += n;
   const all = new Float32Array(total * 3); let off = 0;
   for (const p of rawParts) { all.set(p, off); off += p.length; }
-  const seen = visibleFromOutside(all, spacing * 2.0);
+  const seen = yield* visibleFromOutside(all, spacing * 2.0);
   const kept = []; let at = 0;
   for (const len of lens) { kept.push(seen.subarray(at, at + len)); at += len; }
   return kept;
 }
 
-function buildLeaves(points, rng, spacing, roseDirs, lilyDirs) {
+function* buildLeaves(points, rng, spacing, roseDirs, lilyDirs) {
   const count = Math.floor(TAU * 2 * 1.56 ** 2 / ((1.3 * spacing) ** 2));
   const height = new Float64Array(count), turn = new Float64Array(count), ring = new Float64Array(count);
   for (let i = 0; i < count; i++) {
@@ -555,6 +570,7 @@ function buildLeaves(points, rng, spacing, roseDirs, lilyDirs) {
     for (let a = 0; a < roseDirs.length; a++) { const d = dArr[k * 3] * roseDirs[a][0] + dArr[k * 3 + 1] * roseDirs[a][1] + dArr[k * 3 + 2] * roseDirs[a][2]; if (d > bd) { bd = d; best = a; } }
     nearest[k] = best;
   }
+  yield;
   const cos020 = Math.cos(0.20);
   for (let rk = 0; rk < roseDirs.length; rk++) {
     const axis = roseDirs[rk];
@@ -576,9 +592,11 @@ function buildLeaves(points, rng, spacing, roseDirs, lilyDirs) {
       points.add(p, nn, cc, LEAF_M, oo);
     }
     points.close(axis, -0.45);
+    yield;
   }
   const cos036 = Math.cos(0.36);
   for (let k = 0; k < LEAF_COUNT; k++) {
+    yield;
     const azimuth = TAU * (k + rng.next()) / LEAF_COUNT;
     const axis = direction(rng.next() * Math.PI / 180, azimuth);
     let mdot = -Infinity; for (const ld of lilyDirs) { const d = axis[0] * ld[0] + axis[1] * ld[1] + axis[2] * ld[2]; if (d > mdot) mdot = d; }
@@ -607,12 +625,16 @@ function buildLeaves(points, rng, spacing, roseDirs, lilyDirs) {
     }
     points.add(grid, sheetNormals(grid, ns, nv), color, LEAF_M, spreadOrder(ns, nv));
     points.close();
+    yield;
   }
 }
 
 /* ---------- Lilies (petals, dew, stamens) ---------- */
 class Lilies {
   constructor(axes, spacing, lilyDirs, rng, stamenStream) {
+    for (const _ of this._build(axes, spacing, lilyDirs, rng, stamenStream)) {}
+  }
+  *_build(axes, spacing, lilyDirs, rng, stamenStream) {
     this.STEPS = 320;
     this.count = axes.length;
     this.frames = new Float32Array(this.count * 9);
@@ -623,6 +645,7 @@ class Lilies {
     for (let i = 0; i < this.count; i++) this.size[i] = rng.next();
     for (let i = 0; i < this.count; i++) rng.next(); // discarded rng.random(count)
     this.bloom = new Float32Array(LILY_BLOOM_INIT);
+    yield;
 
     // Gather all lilies
     let total = 0; const blocks = [];
@@ -633,6 +656,7 @@ class Lilies {
       for (let k = 0; k < 6; k++) {
         parts.push(this._petal(lily, k, rng, spacing));
         parts.push(this._dew(lily, k, rng, spacing));
+        yield;
       }
       // concatenate parts
       let n = 0; for (const p of parts) n += p.n;
@@ -664,6 +688,7 @@ class Lilies {
       const org = [this.origins[lily * 3] + axes[lily][0] * 0.45, this.origins[lily * 3 + 1] + axes[lily][1] * 0.45, this.origins[lily * 3 + 2] + axes[lily][2] * 0.45];
       this.chunks.push({ start, count: n, center: org, radius: 1.30, axis: axes[lily].slice(), hidden: -0.75 });
       start += n;
+      yield;
     }
     this.petals = start;
     this.lily = new Uint8Array(total); this.row = new Uint8Array(total); this.step = new Int16Array(total);
@@ -679,9 +704,11 @@ class Lilies {
       this.petalColor.set(b.color, off * 3); this.petalMaterial.set(b.material, off);
       for (let i = 0; i < b.n; i++) { this.cosPhi[off + i] = Math.cos(b.phi[i]); this.sinPhi[off + i] = Math.sin(b.phi[i]); }
       off += b.n;
+      yield;
     }
     // stamens
     const st = this._stamens(spacing * 1.35, stamenStream);
+    yield;
     this.stamenPos = st.pos; this.stamenNrm = st.nrm;
     this.stamenColor = st.color; this.stamenMaterial = st.material;
     const spCount = (st.pos.length / 3) | 0;
@@ -1056,7 +1083,22 @@ function paperDelay(y) {
 
 /* ---------- Scene ---------- */
 class Scene {
-  constructor(width, height, cellW, cellH, data) {
+  constructor(width, height, cellW, cellH, data, deferred) {
+    const gen = this._build(width, height, cellW, cellH, data);
+    this._buildGen = deferred ? gen : null;
+    if (!deferred) { while (!gen.next().done) {} }
+  }
+  /* Resumable build: advances the generator for up to budgetMs; returns true once the scene is complete. */
+  stepBuild(budgetMs) {
+    const gen = this._buildGen;
+    if (!gen) return true;
+    const t0 = performance.now();
+    for (;;) {
+      if (gen.next().done) { this._buildGen = null; return true; }
+      if (performance.now() - t0 >= budgetMs) return false;
+    }
+  }
+  *_build(width, height, cellW, cellH, data) {
     this.width = width; this.height = height;
     this.cellW = cellW; this.cellH = cellH;
     this.cols = Math.ceil(width / cellW); this.rows = Math.ceil(height / cellH);
@@ -1070,20 +1112,24 @@ class Scene {
     const roseDirs = []; for (let i = 0; i < data.roseDirs.length; i += 3) roseDirs.push([data.roseDirs[i], data.roseDirs[i + 1], data.roseDirs[i + 2]]);
     const rngLeaf = makeStream(data.leaf);
     const points = new Points();
-    buildPaper(points, spacing * PAPER_GRAIN);
-    buildRibbon(points, coarse / 1.5, makeStream(data.ribbon));
-    buildLeaves(points, rngLeaf, spacing, roseDirs, lilyDirs);
-    const kept = roseVisibility(spacing * 1.1, lilyDirs);
+    yield* buildPaper(points, spacing * PAPER_GRAIN);
+    yield* buildRibbon(points, coarse / 1.5, makeStream(data.ribbon));
+    yield* buildLeaves(points, rngLeaf, spacing, roseDirs, lilyDirs);
+    const kept = yield* roseVisibility(spacing * 1.1, lilyDirs);
+    yield;
     for (const axis of roseDirs) {
       const cream = rngLeaf.next() < ROSE_CREAM_RATIO;
       const light = cream ? RGB.ROSE_CREAM : RGB.ROSE_PINK, dark = cream ? RGB.ROSE_CREAM_DARK : RGB.ROSE_PINK_DARK;
-      buildRose(points, axis, light, dark, rngLeaf.next(), spacing * 1.1, lilyDirs, kept);
+      yield* buildRose(points, axis, light, dark, rngLeaf.next(), spacing * 1.1, lilyDirs, kept);
     }
     const fixed = points.build();
     this.pos = fixed.pos; this.nrm = fixed.nrm; this.fixedColor = fixed.color; this.fixedMaterial = fixed.material;
     this.fixed = this.pos.length / 3;
-    this.lilies = new Lilies(lilyDirs, spacing, lilyDirs, makeStream(data.lily), makeStream(data.stamen));
+    yield;
+    this.lilies = Object.create(Lilies.prototype);
+    yield* this.lilies._build(lilyDirs, spacing, lilyDirs, makeStream(data.lily), makeStream(data.stamen));
     this.butterfly = new Butterfly(coarse / 2.0);
+    yield;
     // concatenate color & material
     const stCount = (this.lilies.stamenPos.length / 3) | 0;
     const nLilyPetal = this.lilies.lily.length;
@@ -1099,6 +1145,7 @@ class Scene {
       this.color.set(this.lilies.stamenColor, dst * 3); this.material.set(this.lilies.stamenMaterial, dst);
     }
     this.color.set(this.butterfly.color, this.bouquet * 3); this.material.set(this.butterfly.material, this.bouquet);
+    yield;
     // chunks
     const chunks = fixed.chunks.concat(this.lilies.chunks.map(c => ({ start: this.fixed + c.start, count: c.count, center: c.center, radius: c.radius, axis: c.axis, hidden: c.hidden })));
     const nCh = chunks.length;
@@ -1116,6 +1163,7 @@ class Scene {
       this.chCenter.set(c.center, i * 3); this.chRadius[i] = c.radius;
       this.chAxis.set(c.axis, i * 3); this.chHidden[i] = c.hidden;
     }
+    yield;
     // per-frame work buffers
     const cells = this.rows * this.cols;
     this.bloom = new Float32Array(LILY_BLOOM_INIT);
@@ -2006,7 +2054,7 @@ function mulberry32(seed) {
 }
 
 class Viewer {
-  constructor(canvas, data) {
+  constructor(canvas, data, deferScene) {
     this.canvas = canvas;
     this.data = data;
     // site mode: live inside the flower-surprise overlay, transparent over the site's own starfield
@@ -2029,7 +2077,8 @@ class Viewer {
     this._ah = this.siteMode ? Math.max(1, window.innerHeight || 1920) : Math.max(420, window.innerHeight || 1920);
     this.H = ROWS0 * 10; this.W = Math.round(this.H * clamp(this._aw / this._ah, 0.42, 2.35));
     this.canvas.width = this.W; this.canvas.height = this.H;
-    this.scene = new Scene(this.W, this.H, this.cellW, this.cellH, data);
+    this.sceneReady = !deferScene;
+    this.scene = new Scene(this.W, this.H, this.cellW, this.cellH, data, !!deferScene);
     this.scene.focal = this.H * CAMERA_DISTANCE / VH_FULL;
     this.scene.panX = 0; this.scene.panY = -1.05;
     // Painter: WebGL (tiny upload, GPU glyph compositing) with a Canvas2D fallback
@@ -2064,6 +2113,7 @@ class Viewer {
   }
   /* fit the raster grid to the whole window: cells keep their design aspect, columns follow the width */
   layout() {
+    if (!this.sceneReady) return;
     const aw = this.siteMode ? Math.max(1, window.innerWidth || 1080) : Math.max(320, window.innerWidth || 1080);
     const ah = this.siteMode ? Math.max(1, window.innerHeight || 1920) : Math.max(420, window.innerHeight || 1920);
     if (aw === this._aw && ah === this._ah) return;
@@ -2754,10 +2804,12 @@ class Viewer {
     this.renderOnce();
   }
   renderOnce() {
+    if (!this.sceneReady) return;
     const p = this.applyTimeline(this.t);
     this.drawFrame(p);
   }
   start() {
+    if (!this.sceneReady) return;
     this.running = true; this.lastNow = performance.now();
     const gen = this._loopGen = (this._loopGen || 0) + 1;
     const loop = (now) => {
@@ -2791,17 +2843,44 @@ window.Viewer = Viewer;
 (function boot() {
   const canvas = document.getElementById('flowerParticleCanvas') || document.getElementById('c');
   const loading = document.getElementById('loading');
+  const host = canvas && canvas.closest && canvas.closest('.flower-surprise');
   let hintArmed = false;
   function armHint() {
     if (hintArmed) return; hintArmed = true;
     setTimeout(function () { const h = document.getElementById('hint'); if (h) h.style.opacity = '0'; }, 9000);
   }
+  // The bouquet geometry takes seconds on weak phones, so it is assembled in short slices across tasks;
+  // animations, taps and paints keep running between slices and the show starts as soon as it is ready.
+  const queue = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null;
+  const waiting = [];
+  if (queue) queue.port1.onmessage = function () { const fn = waiting.shift(); if (fn) fn(); };
+  function nextTask(fn) {
+    if (queue) { waiting.push(fn); queue.port2.postMessage(0); }
+    else setTimeout(fn, 0);
+  }
+  function buildNote(show) {
+    if (!host) return;
+    let note = document.getElementById('flowerBuilding');
+    if (show && !note) {
+      note = document.createElement('div');
+      note.id = 'flowerBuilding';
+      note.setAttribute('aria-hidden', 'true');
+      note.textContent = 'بنجهّز الورد…';
+      note.style.cssText = 'position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);transform:translateX(-50%);z-index:6;padding:7px 18px;border-radius:999px;background:#1b0a11d9;border:1px solid #e9c77955;color:#f6d9c4;font:600 14px/1.4 Tajawal,Arial,sans-serif;letter-spacing:.02em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s ease';
+      host.appendChild(note);
+      requestAnimationFrame(function () { if (note.isConnected) note.style.opacity = '.95'; });
+    } else if (!show && note) {
+      note.style.opacity = '0';
+      setTimeout(function () { note.remove(); }, 260);
+    }
+  }
   function go() {
     try {
-      const viewer = new Viewer(canvas, window.RNG_DATA);
+      const viewer = new Viewer(canvas, window.RNG_DATA, true);
       window.__viewer = viewer;
-      window.__renderPose = function (params) { return viewer.renderDebug(params); };
+      window.__renderPose = function (params) { return viewer.sceneReady ? viewer.renderDebug(params) : null; };
       window.__seek = function (t, clock) {
+        if (!viewer.sceneReady) return null;
         viewer.paused = true; viewer.t = t; if (clock !== undefined) viewer.clock = clock;
         viewer.renderOnce();
         const p = viewer.lastParams;
@@ -2817,37 +2896,53 @@ window.Viewer = Viewer;
         if (!viewer.running) viewer.start();
         armHint();
       }
-      window.lilyBouquet = {
-        viewer: viewer,
-        start: replay,
-        stop: function () {
-          viewer.running = false; viewer._loopGen = (viewer._loopGen || 0) + 1;
-          viewer.holding = false;
-          document.body.classList.remove('dragging');
-          if (viewer._dragHost) viewer._dragHost.classList.remove('is-dragging');
-        },
-        restart: replay
+      const finish = function () {
+        viewer.sceneReady = true;
+        try { viewer.layout(); } catch (_) {}
+        window.lilyBouquet = {
+          viewer: viewer,
+          start: replay,
+          stop: function () {
+            viewer.running = false; viewer._loopGen = (viewer._loopGen || 0) + 1;
+            viewer.holding = false;
+            document.body.classList.remove('dragging');
+            if (viewer._dragHost) viewer._dragHost.classList.remove('is-dragging');
+          },
+          restart: replay
+        };
+        var restartBtn = document.getElementById('restartFlowerSurprise');
+        if (restartBtn) restartBtn.addEventListener('click', function () { window.lilyBouquet.restart(); });
+        viewer.resize();
+        buildNote(false);
+        if (loading) loading.remove();
+        viewer.renderOnce();
+        // the site overlay starts hidden and calls lilyBouquet.start() when it opens: don't run the show invisibly
+        if (!host || !host.hidden) window.lilyBouquet.start();
       };
-      var restartBtn = document.getElementById('restartFlowerSurprise');
-      if (restartBtn) restartBtn.addEventListener('click', function () { window.lilyBouquet.restart(); });
-      viewer.resize();
-      if (loading) loading.remove();
-      viewer.renderOnce();
-      // the site overlay starts hidden and calls lilyBouquet.start() when it opens: don't run the show invisibly
-      if (canvas.getClientRects().length > 0) window.lilyBouquet.start();
+      const scene = viewer.scene;
+      const slice = function () {
+        try {
+          if (scene.stepBuild(10)) { finish(); return; }
+        } catch (err) {
+          if (loading) loading.textContent = 'error: ' + (err && err.message ? err.message : err);
+          console.error(err); return;
+        }
+        nextTask(slice);
+      };
+      nextTask(slice);
     } catch (err) {
       if (loading) loading.textContent = 'error: ' + (err && err.message ? err.message : err);
       console.error(err);
     }
   }
-  // Building the bouquet blocks the page for seconds on weak phones, so it waits until the surprise is opened.
+  // Building the bouquet waits until the surprise is opened (and its overlay is visible).
   var building = false;
   function build() {
     if (building) return;
     building = true;
-    requestAnimationFrame(function () { setTimeout(go, 60); });
+    requestAnimationFrame(function () { setTimeout(function () { buildNote(true); go(); }, 40); });
   }
-  if (canvas.closest && canvas.closest('.flower-surprise')) window.lilyBouquet = { start: build, stop: function () {}, restart: build };
+  if (host) window.lilyBouquet = { start: build, stop: function () {}, restart: build };
   else build();
 })();
 })();

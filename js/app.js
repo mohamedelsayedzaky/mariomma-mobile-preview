@@ -1296,8 +1296,8 @@ function drawBirthdayEnvelope(){
   envelopeDrawFrame=0;
   const env=newEnvelope;
   if(!env) return;
-  const pk=env.querySelector('.envelope-pocket'),fl=env.querySelector('.envelope-flap svg'),fx=env.querySelector('.envelope-flowers');
-  if(!pk||!fl||!fx) return;
+  const pk=env.querySelector('.envelope-pocket'),fl=env.querySelector('.envelope-flap svg');
+  if(!pk||!fl) return;
   const W=env.clientWidth,H=env.clientHeight;
   if(W<40||H<40) return;
   const cx=W/2;
@@ -1360,23 +1360,6 @@ function drawBirthdayEnvelope(){
     +`${clip(1)}<g mask="url(#envClip1)"><g class="lit">${line(C,[0,H],.3,1)}${line(C,[W,H],.3,1)}${sides()}</g></g>`;
   fl.setAttribute('viewBox',`0 0 ${W} ${H}`);
   fl.innerHTML=defs(2)+shape([...edge([0,0],T),...edge(T,[W,0])],0,2)+`${clip(2)}<g mask="url(#envClip2)"><g class="lit">${halo(T[1])}${line(T,[0,0],.3,-1)}${line(T,[W,0],.3,-1)}</g></g><g class="lit">${word()}</g>`;
-  // باقة: وردة وحواليها ورق
-  const rose=(x,y,r)=>{let o=`<circle cx="${x}" cy="${y}" r="${r*.16}"/>`;
-    [[.42,3,.35],[.7,5,.3],[1,6,.28]].forEach(([k,n,w],j)=>{for(let i=0;i<n;i++){const g=i*2*Math.PI/n+j*.7,R=r*k,p=(a,m)=>`${x+Math.cos(a)*m} ${y+Math.sin(a)*m}`,d=Math.PI/n;
-      o+=`<path d="M${p(g-d,R*.72)}Q${p(g-d*.6,R*1.12)} ${p(g,R)}Q${p(g+d*.6,R*1.12)} ${p(g+d,R*.72)}Q${p(g,R*(1-w))} ${p(g-d,R*.72)}Z"/>`}});return o};
-  const bunch=(x,y,g,z,t)=>{let o=rose(x,y,23*z);
-    for(const [da,len] of [[0,78],[-.75,60],[.75,60]]){const a=g+da;
-      for(let i=1;i<=4;i++){const d=(18+len*i/4)*z,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
-        o+=`<path d="${leaf(px,py,a+(i%2?.7:-.7),(22-i*2)*z)}"/>`;if(i==4)o+=`<path d="${leaf(px,py,a,18*z)}"/>`}
-      o+=`<path class="env-stem" d="M${x+Math.cos(a)*22*z} ${y+Math.sin(a)*22*z}L${x+Math.cos(a)*(18+len)*z} ${y+Math.sin(a)*(18+len)*z}"/>`}
-    return `<g class="env-flower" style="--d:${t}s">${o}</g>`};
-  const Z=Math.max(.55,Math.min(1.5,Math.min(W,H)/520));
-  let flo='';
-  // [بعد أفقي عن النص, الارتفاع, الاتجاه, الحجم, التوقيت]
-  for(const [u,v,g,z,t] of [[.48,.53,-1.9,1,0],[.5,.6,1.9,.85,.25],[.76,.36,-2.1,1.1,.6],[.7,.77,2.2,1.1,.85],[.52,.9,2.7,.9,1.45],[.88,.93,-2.4,.7,1.7],[.9,.57,3.1,.65,1.1]])
-    for(const m of [-1,1]) flo+=bunch(cx+m*u*cx,v*H,m<0?g:Math.PI-g,z*Z,t);
-  fx.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  fx.innerHTML=flo;
 }
 window.addEventListener('resize',()=>{
   if(!newEnvelope||newEnvelope.classList.contains('is-sealing')||newEnvelope.classList.contains('is-peeking')||newEnvelope.classList.contains('is-opening')||newEnvelope.classList.contains('is-open')) return;

@@ -2605,8 +2605,6 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 .birthday-envelope.is-sealing .envelope-flap,.birthday-envelope.is-peeking .envelope-flap,.birthday-envelope.is-opening .envelope-flap{will-change:transform}
 .birthday-envelope.is-peeking .envelope-flap{transform:rotateX(16deg)}
 .birthday-envelope.is-opening .envelope-flap,.birthday-envelope.is-open .envelope-flap{transform:rotateX(178deg)}
-.envelope-flowers{position:absolute;inset:0;z-index:4;width:100%;height:100%;overflow:visible;pointer-events:none;transition:opacity .55s ease}
-.birthday-envelope.is-opening .envelope-flowers,.birthday-envelope.is-open .envelope-flowers{opacity:0}
 .envelope-beam{position:absolute;z-index:4;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}
 .envelope-beam::before,.envelope-beam::after,.envelope-beam i{content:"";position:absolute;inset:0}
 .envelope-beam::before{background:radial-gradient(ellipse 9% 13% at 50% 63%,#fff 0,#fff1c4 35%,transparent 100%),radial-gradient(ellipse 60% 36% at 50% 62%,#ffbe55cc,#ff8a2033 55%,transparent 100%)}
@@ -2635,14 +2633,9 @@ body.premiere-body:not(.journey-open) .premiere-room.premiere-live .premiere-tit
 .birthday-envelope.is-sealing .lit path{stroke-dashoffset:0;opacity:1}
 .envelope-pocket .dot,.envelope-flap svg .dot{fill:#ffe3a3;opacity:0;transition:opacity .3s var(--d)}
 .birthday-envelope.is-sealing .dot{opacity:1}
-.envelope-flowers .env-flower{fill:#e0a56a;opacity:.1;transition:opacity .3s;transform-box:fill-box;transform-origin:center;transform:scale(.82) rotate(-6deg)}
-.envelope-flowers .env-stem{fill:none;stroke:#e0a56a;stroke-width:1.5}
-.birthday-envelope.is-sealing .env-flower{animation:env-flower-glow 1.5s var(--d) forwards,env-flower-bloom 1.1s var(--d) cubic-bezier(.3,1.7,.5,1) forwards}
-@keyframes env-flower-glow{0%{opacity:.1}35%{opacity:1}100%{opacity:.78}}
-@keyframes env-flower-bloom{to{transform:none}}
 .env-spark{position:absolute;z-index:6;bottom:-10px;width:5px;height:5px;border-radius:50%;background:#ffe3a3;box-shadow:0 0 10px 3px #ffc56e;pointer-events:none;animation:env-spark-up var(--t) ease-out forwards;opacity:0}
 @keyframes env-spark-up{15%{opacity:1}100%{opacity:0;transform:translate(var(--x),-75vh)}}
-.birthday-envelope.is-open .envelope-pocket,.birthday-envelope.is-open .envelope-flap,.birthday-envelope.is-open .envelope-flowers,.birthday-envelope.is-open .envelope-beam{visibility:hidden}
+
 
 /* Letter paper: warm cream sheet with grain and gold double border, teal ink that harmonises with the envelope. */
 .birthday-envelope .birthday-paper{
@@ -2692,7 +2685,7 @@ body.last-page-open .music-mute{z-index:26000}
   .birthday-envelope{perspective:1300px!important;transform-style:preserve-3d!important}
   .envelope-pocket .lit path,.envelope-flap svg .lit path{filter:none!important}
   .envelope-beam i{filter:blur(6px)}
-  .birthday-envelope.is-open .envelope-pocket,.birthday-envelope.is-open .envelope-flap,.birthday-envelope.is-open .envelope-flowers,.birthday-envelope.is-open .envelope-beam{display:none!important}
+
   .birthday-envelope .birthday-paper{background:url("../assets/envelope/paper-grain.webp") 0 0/220px 220px repeat,radial-gradient(ellipse at 50% 0%,#fffdf7 0%,#fbf4e6 46%,#f2e4cc 100%)}
   .music-mute-slash{filter:none!important}
   .music-mute{box-shadow:0 8px 20px #020b1480,inset 0 1px 0 #ffe3a340,0 0 0 3px #081c2ca6}
@@ -2706,8 +2699,6 @@ body.last-page-open .music-mute{z-index:26000}
   .birthday-envelope *,.birthday-envelope *::before,.birthday-envelope *::after{animation:none!important;transition:none!important}
   .birthday-envelope.is-sealing .lit path{opacity:1;stroke-dashoffset:0;filter:none}
   .birthday-envelope.is-sealing .dot{opacity:1}
-  .envelope-flowers .env-flower{opacity:.78;transform:none}
-  .birthday-envelope.is-opening .envelope-flowers{opacity:0}
   .music-mute-bars i{animation:none!important;transform:scaleY(.7)}
   .music-mute{transition:none!important}
 }

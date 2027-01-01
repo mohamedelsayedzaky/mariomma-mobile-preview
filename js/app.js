@@ -1396,6 +1396,7 @@ function revealBirthdayLetter() {
   envelopeOpening=true;
   letterRibbon.disabled=true;
   drawBirthdayEnvelope();
+  void newEnvelope.getBoundingClientRect();
   newEnvelope.classList.add('is-sealing');
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reducedMotion){newEnvelope.classList.add('is-peeking','is-opening');void finishBirthdayLetterReveal();return;}

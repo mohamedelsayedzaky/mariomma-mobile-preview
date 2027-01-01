@@ -415,48 +415,148 @@ function loadLilyBouquet() {
   }
   return lilyBouquetPromise;
 }
-// موسيقى عيد الميلاد: بتبدأ بتداخل قصير وهادي مع أول ضغطة على GO، وبتلف من غير ما تبان إنها خلصت،
-// وبتقف لوحدها أول ما المتصفح يتقفل لأن الصوت معاشش غير جوه الصفحة دي.
-const birthdayMusic = { state: null };
+// موسيقى عيد الميلاد: أول أغنية بتبدأ فورًا بصوتها الكامل من غير تداخل، ولما تخلص بتبدأ التانية بتداخل هادي،
+// وبعدها الأغنيتين بيتبادلوا بتداخل خفيف من غير ما الصوت يقف، وبيموتوا مع قفل المتصفح.
+const MUSIC_TRACKS = ['assets/audio/happy-birthday.mp3', 'assets/audio/bahibbak-ana.m4a'];
+const MUSIC_VOLUME = .5;
+const MUSIC_XFADE = 1.8; // ثواني التداخل بين آخر أغنية وبداية اللي بعدها
+const birthdayMusic = { state: null, muted: false };
+function setBirthdayMusicMuted(muted) {
+  birthdayMusic.muted = !!muted;
+  const state = birthdayMusic.state;
+  if (state) {
+    if (state.master) {
+      const now = state.ctx.currentTime, target = muted ? .0001 : MUSIC_VOLUME;
+      try {
+        state.master.gain.cancelScheduledValues(now);
+        state.master.gain.setValueAtTime(Math.max(.0001, state.master.gain.value), now);
+        state.master.gain.exponentialRampToValueAtTime(target, now + .14);
+      } catch (e) { /* audio graph already closed */ }
+    }
+    if (state.fallback) state.fallback.forEach(el => { if (el._ramp) window.clearInterval(el._ramp); el.volume = muted ? 0 : Math.min(MUSIC_VOLUME, (el.volume || 0) || MUSIC_VOLUME); });
+  }
+  const btn = document.getElementById('musicMuteBtn');
+  if (btn) {
+    btn.classList.toggle('is-muted', !!muted);
+    btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    btn.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
+  }
+}
 function playBirthdayMusicFallback() {
-  if (document.getElementById('birthdayMusicFallback')) return;
-  const el = document.createElement('audio');
-  el.id = 'birthdayMusicFallback';
-  el.loop = true;
-  el.src = 'assets/audio/happy-birthday.mp3';
-  el.volume = .5;
-  document.body.appendChild(el);
-  el.play().catch(() => {});
+  const state = { ctx: null, master: null, source: null, fallback: [], current: 0 };
+  const targetVol = () => (birthdayMusic.muted ? 0 : MUSIC_VOLUME);
+  const els = MUSIC_TRACKS.map(src => {
+    const el = document.createElement('audio');
+    el.src = src; el.preload = 'auto';
+    document.body.appendChild(el);
+    return el;
+  });
+  state.fallback = els;
+  birthdayMusic.state = state;
+  const ramp = (el, from, to, ms, done) => {
+    window.clearInterval(el._ramp);
+    const t0 = performance.now(); el.volume = from;
+    el._ramp = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k >= 1) { window.clearInterval(el._ramp); el._ramp = 0; if (done) done(); }
+    }, 90);
+  };
+  const playIndex = (index, fadeIn) => {
+    const el = els[index];
+    el._switching = false;
+    try { el.currentTime = 0; } catch (e) {}
+    el.volume = fadeIn ? 0 : targetVol();
+    const playing = el.play();
+    if (playing && playing.catch) playing.catch(() => {});
+    state.current = index; state.source = el;
+    if (fadeIn) ramp(el, 0, targetVol(), MUSIC_XFADE * 1000);
+  };
+  els.forEach((el, i) => el.addEventListener('timeupdate', () => {
+    if (state.current !== i || el._switching) return;
+    const rest = (el.duration || 0) - el.currentTime;
+    if (rest > 0 && rest <= MUSIC_XFADE) {
+      el._switching = true;
+      playIndex(i === 0 ? 1 : 0, true);
+      ramp(el, el.volume, 0, MUSIC_XFADE * 1000, () => { el.pause(); el._switching = false; });
+    }
+  }));
+  els[0].addEventListener('ended', () => { if (state.current === 0 && !els[0]._switching) playIndex(1, true); });
+  els[1].addEventListener('ended', () => { if (state.current === 1 && !els[1]._switching) playIndex(0, true); });
+  playIndex(0, false);
 }
 function startBirthdayMusic() {
   if (birthdayMusic.state) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) { playBirthdayMusicFallback(); return; }
   const ctx = new AudioCtx(); // created inside the GO gesture so autoplay policy lets it run
-  birthdayMusic.state = { ctx, source: null };
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(birthdayMusic.muted ? .0001 : MUSIC_VOLUME, ctx.currentTime);
+  master.connect(ctx.destination);
+  const state = { ctx, master, source: null, buffers: [], loading: [], current: null, fallback: null };
+  birthdayMusic.state = state;
+  const loadTrack = index => {
+    if (!state.loading[index]) {
+      state.loading[index] = fetch(MUSIC_TRACKS[index], { cache: 'default' })
+        .then(res => { if (!res.ok) throw new Error('music request failed'); return res.arrayBuffer(); })
+        .then(ab => ctx.decodeAudioData(ab))
+        .then(buffer => { state.buffers[index] = buffer; return buffer; });
+    }
+    return state.loading[index];
+  };
+  const startTrack = (index, first) => {
+    const buffer = state.buffers[index];
+    if (!buffer) return;
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    if (first) {
+      gain.gain.setValueAtTime(1, now); // first track starts at full volume right away: no fade-in
+    } else {
+      gain.gain.setValueAtTime(.0001, now);
+      gain.gain.exponentialRampToValueAtTime(1, now + MUSIC_XFADE);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(gain); gain.connect(master);
+    const prev = state.current;
+    if (prev) {
+      try {
+        prev.gain.gain.cancelScheduledValues(now);
+        prev.gain.gain.setValueAtTime(Math.max(.0001, prev.gain.gain.value), now);
+        prev.gain.gain.exponentialRampToValueAtTime(.0001, now + MUSIC_XFADE);
+        prev.source.stop(now + MUSIC_XFADE + .05);
+      } catch (e) { /* already stopped */ }
+    }
+    const entry = { index, source, gain, timer: 0 };
+    state.current = entry;
+    state.source = source;
+    const delay = Math.max(50, (buffer.duration - MUSIC_XFADE) * 1000);
+    entry.timer = window.setTimeout(() => {
+      if (state !== birthdayMusic.state) return;
+      const other = index === 0 ? 1 : 0;
+      startTrack(state.buffers[other] ? other : index, false); // if the second track is missing, crossfade the first into itself
+    }, delay);
+    source.onended = () => {
+      if (state.current !== entry) { try { source.disconnect(); gain.disconnect(); } catch (e) {} }
+    };
+    source.start(now);
+  };
   (async () => {
     try {
       if (ctx.state === 'suspended') await ctx.resume();
-      const res = await fetch('assets/audio/happy-birthday.mp3', { cache: 'default' });
-      if (!res.ok) throw new Error('music request failed');
-      const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(.5, ctx.currentTime + 1.3);
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true; // sample-accurate seamless loop: the track never sounds finished
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.start();
-      birthdayMusic.state.source = source;
+      await loadTrack(0);
+      if (state !== birthdayMusic.state) return;
+      startTrack(0, true);
+      loadTrack(1).catch(() => {});
     } catch (_) {
       try { ctx.close(); } catch (e) { /* already closed */ }
-      birthdayMusic.state = null;
-      playBirthdayMusicFallback();
+      if (birthdayMusic.state === state) birthdayMusic.state = null;
+      if (!birthdayMusic.state) playBirthdayMusicFallback();
     }
   })();
 }
+const musicMuteBtn = document.getElementById('musicMuteBtn');
+if (musicMuteBtn) musicMuteBtn.addEventListener('click', () => setBirthdayMusicMuted(!birthdayMusic.muted));
 async function begin() {
   if (started || (!previewMode && !arrivalReached())) return;
   // Start the experience immediately. Optional drag helpers continue loading in the background.
@@ -470,6 +570,7 @@ async function begin() {
   $("#experience").classList.add("is-open", "birthday-active");
   $("#birthdayWelcome").classList.add("is-active");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  window.requestAnimationFrame(drawBirthdayEnvelope);
   // Start the fireworks render loop before any image/decode work so the first frame is never delayed.
   launchFireworks();
   window.setTimeout(() => loadDeferredImages($("#birthdayWelcome")), 0);
@@ -1129,7 +1230,7 @@ function updateEnvelopeApproach() {
   if(!newEnvelope||!letterScrollStage) return;
   const rect=letterScrollStage.getBoundingClientRect();
   document.body.classList.toggle('envelope-scene-active',rect.bottom>0&&rect.top<innerHeight);
-  if(newEnvelope.classList.contains('is-sealing')||newEnvelope.classList.contains('is-opening')||newEnvelope.classList.contains('is-open')) return;
+  if(newEnvelope.classList.contains('is-sealing')||newEnvelope.classList.contains('is-peeking')||newEnvelope.classList.contains('is-opening')||newEnvelope.classList.contains('is-open')) return;
   const travel=rect.height-innerHeight;
   const progress=travel>8?Math.max(0,Math.min(1,-rect.top/travel)):Math.max(0,Math.min(1,(innerHeight-rect.top)/Math.max(1,innerHeight)));
   newEnvelope.classList.toggle('is-near-open',!envelopeReducedMotion.matches&&progress>.74);
@@ -1185,6 +1286,113 @@ async function typeEnvelopeLine(id,text) {
   target.classList.remove('is-typing');
   await envelopePause(230);
 }
+// الظرف الجديد: ورق تركواز ممزق بالخط الذهبي والورد، بيترسم على مقاس الشاشة الفعلي.
+let envelopeDrawFrame=0;
+function scheduleEnvelopeDraw(){
+  if(envelopeDrawFrame) return;
+  envelopeDrawFrame=requestAnimationFrame(drawBirthdayEnvelope);
+}
+function drawBirthdayEnvelope(){
+  envelopeDrawFrame=0;
+  const env=newEnvelope;
+  if(!env) return;
+  const pk=env.querySelector('.envelope-pocket'),fl=env.querySelector('.envelope-flap svg'),fx=env.querySelector('.envelope-flowers');
+  if(!pk||!fl||!fx) return;
+  const W=env.clientWidth,H=env.clientHeight;
+  if(W<40||H<40) return;
+  const cx=W/2;
+  const TILE='assets/envelope/paper-teal.webp';
+  // حافة ورق متقطعة
+  const edge=(a,b)=>Array.from({length:41},(_,i)=>{const t=i/40,j=(i%40)?Math.sin(i*12.9)*2.5+Math.sin(i*4.7)*1.5:0;return [a[0]+(b[0]-a[0])*t+j*.6,a[1]+(b[1]-a[1])*t+j]});
+  const shape=(p,shade,id)=>{const d='M'+p.join('L')+'Z';return `<path d="${d}" fill="url(#envTile${id})" style="filter:drop-shadow(0 0 9px #000c)"/><path d="${d}" fill="#000" opacity="${shade}"/>`};
+  const defs=id=>`<defs><pattern id="envTile${id}" width="560" height="220" patternUnits="userSpaceOnUse"><image href="${TILE}" width="560" height="220"/></pattern></defs>`;
+  const S=Math.max(.6,Math.min(1.25,Math.min(W,H)/650));
+  const P=(d,t,w=1.8,f)=>`<path pathLength="1" d="${d}" style="--d:${t.toFixed(2)}s;stroke-width:${w}${f?';fill:#e8bd66aa':''}"/>`;
+  const leaf=(x,y,g,l)=>{const q=(m,n)=>`${x+Math.cos(g)*m-Math.sin(g)*n} ${y+Math.sin(g)*m+Math.cos(g)*n}`;return `M${x} ${y}C${q(l*.2,l*.38)} ${q(l*.7,l*.3)} ${q(l,0)}C${q(l*.7,-l*.3)} ${q(l*.2,-l*.38)} ${x} ${y}Z`};
+  const curl=(x,y,g,r,s)=>{let d=`M${x} ${y}`,px=x,py=y;for(let k=0;k<26;k++){g+=s*(.12+k*.012);const st=r*.2*(1-k/32);px+=Math.cos(g)*st;py+=Math.sin(g)*st;d+=`L${px} ${py}`}return d};
+  const lily=(x,y,g,l,t)=>[-1.5,-.75,0,.75,1.5].map(k=>P(leaf(x,y,g+k,l*(1-Math.abs(k)*.22)),t,1.8,k===0)).join('')+P(curl(x,y,g+2.3,l*.6,1),t+.15,1.2)+P(curl(x,y,g-2.3,l*.6,-1),t+.15,1.2);
+  // فرع ذهبي: +1 تحت الحافة، -1 فوقها
+  const line=(a,b,delay,side)=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);let nx=-dy/L,ny=dx/L;if(ny*side<0){nx=-nx;ny=-ny}
+    const at=t=>{const o=(26+13*Math.sin(t*Math.PI*6))*S;return [a[0]+dx*t+nx*o,a[1]+dy*t+ny*o]};
+    let out='';const N=9;
+    for(let i=0;i<N;i++){
+      const t0=.14+i*.085,pts=[0,1,2,3,4,5,6].map(j=>at(t0+j*.085/6)),[x,y]=pts[6],[px,py]=pts[5],g=Math.atan2(y-py,x-px),k=i%2?1:-1,T=delay+i*.17,z=(1-i*.05)*S;
+      out+=P('M'+pts.join('L'),T,2.4)+P(leaf(x,y,g+k*.85,34*z),T+.08,1.4,i%2)+P(leaf(x,y,g-k*1.1,19*z),T+.12,1.2);
+      if(i%3===1)out+=P(curl(x,y,g-k*.6,30*z,-k),T+.15,1.3);
+      out+=`<circle class="dot" cx="${x+nx*18*z*k}" cy="${y+ny*18*z*k}" r="${2.6*z}" style="--d:${T+.2}s"/>`;
+    }
+    const [x,y]=at(.905),[px,py]=at(.89);
+    return out+lily(x,y,Math.atan2(y-py,x-px),34*S,delay+1.6);
+  };
+  const halo=y=>{const r=Math.max(60,Math.min(110,Math.min(W,H)*.12))+12;return Array.from({length:16},(_,i)=>{const g=i*Math.PI/8;return P(leaf(cx+Math.cos(g)*r,y+Math.sin(g)*r,g,(i%2?14:28)*S),(i%2)*.15,1.4,!(i%2))}).join('')};
+  const word=()=>{
+    // هيكل كل حرف [العرض, الخطوط]
+    const G={M:[10,'0,14 0,0 5,8 10,0 10,14'],A:[10,'0,14 5,0 10,14|2,9 8,9'],R:[8,'0,14 0,0 5,0 8,2 8,5 5,7 0,7|4,7 8,14'],I:[2,'1,0 1,14'],O:[10,'3,0 7,0 10,4 10,10 7,14 3,14 0,10 0,4 3,0']};
+    const rows=['MARIIOOOMMMA'],wid=r=>[...r].reduce((a,c)=>a+G[c][0]+3,-3);
+    const u=Math.min(Math.min(W*(W<H?.86:.62),760)/Math.max(...rows.map(wid)),H*.09/14);
+    let o='',n=0,y=H*(W<H?.07:.14);
+    for(const r of rows){let x=cx-wid(r)*u/2;
+      for(const c of r){const T=.3+n++*.17;
+        for(const part of G[c][1].split('|')){const p=part.split(' ').map(q=>{const [a,b]=q.split(',');return [x+a*u,y+b*u]});
+          o+=P('M'+p.join('L'),T,Math.max(2.4,u*.8));
+          for(const [a,b] of [p[0],p[p.length-1]]) o+=P(leaf(a,b,-2.4,u*3.2),T+.25,1,true)+`<circle class="dot" cx="${a+u*1.3}" cy="${b-u*1.3}" r="${Math.max(1.3,u*.4)}" style="--d:${T+.35}s"/>`}
+        x+=(G[c][0]+3)*u}
+      y+=20*u}
+    return o};
+  const sides=()=>{let o='';const step=46*S,n=Math.floor((H/2-40)/step);
+    for(const [x,dir] of [[22*S,1],[W-22*S,-1]]) for(let i=-n;i<=n;i++){
+      const y=H/2+i*step,T=1.1+Math.abs(i)*.13,a=dir>0?0:Math.PI,k=Math.abs(i)%2;
+      if(i<n) o+=P(`M${x} ${y}Q${x+dir*(k?-10:10)*S} ${y+step/2} ${x} ${y+step}`,T,1.6);
+      if(k) o+=P(leaf(x,y,a-.65,22*S),T,1.2,true)+P(leaf(x,y,a+.65,22*S),T,1.2,true)+`<circle class="dot" cx="${x+dir*27*S}" cy="${y}" r="${2.4*S}" style="--d:${T+.15}s"/>`;
+      else o+=[0,1,2,3].map(j=>P(leaf(x,y,j*Math.PI/2,10*S),T,1.2,true)).join('')+P(curl(x+dir*8*S,y,a,24*S,i<0?-dir:dir),T+.1,1.1);
+    }
+    return o};
+  const nu=Math.min(Math.min(W*(W<H?.86:.62),760)/122,H*.09/14),ny=H*(W<H?.07:.14);
+  const clip=id=>`<mask id="envClip${id}" maskUnits="userSpaceOnUse" x="-50" y="-50" width="${W+100}" height="${H+100}"><rect x="-50" y="-50" width="${W+100}" height="${H+100}" fill="#fff"/><rect x="${cx-61*nu-8}" y="${ny-4*nu-6}" width="${122*nu+16}" height="${18*nu+12}" rx="12" fill="#000" style="filter:blur(4px)"/></mask>`;
+  const C=[cx,H*.5],T=[cx,H*.56];
+  const bl=edge([0,H],C),br=edge(C,[W,H]);
+  pk.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  pk.innerHTML=defs(1)
+    +shape([[0,0],...edge([0,0],[cx,H*.54]),...edge([cx,H*.54],[0,H])],.3,1)
+    +shape([[W,0],[W,H],...edge([W,H],[cx,H*.54]),...edge([cx,H*.54],[W,0])],.3,1)
+    +shape([...bl,...br],.05,1)
+    +`${clip(1)}<g mask="url(#envClip1)"><g class="lit">${line(C,[0,H],.3,1)}${line(C,[W,H],.3,1)}${sides()}</g></g>`;
+  fl.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  fl.innerHTML=defs(2)+shape([...edge([0,0],T),...edge(T,[W,0])],0,2)+`${clip(2)}<g mask="url(#envClip2)"><g class="lit">${halo(T[1])}${line(T,[0,0],.3,-1)}${line(T,[W,0],.3,-1)}</g></g><g class="lit">${word()}</g>`;
+  // باقة: وردة وحواليها ورق
+  const rose=(x,y,r)=>{let o=`<circle cx="${x}" cy="${y}" r="${r*.16}"/>`;
+    [[.42,3,.35],[.7,5,.3],[1,6,.28]].forEach(([k,n,w],j)=>{for(let i=0;i<n;i++){const g=i*2*Math.PI/n+j*.7,R=r*k,p=(a,m)=>`${x+Math.cos(a)*m} ${y+Math.sin(a)*m}`,d=Math.PI/n;
+      o+=`<path d="M${p(g-d,R*.72)}Q${p(g-d*.6,R*1.12)} ${p(g,R)}Q${p(g+d*.6,R*1.12)} ${p(g+d,R*.72)}Q${p(g,R*(1-w))} ${p(g-d,R*.72)}Z"/>`}});return o};
+  const bunch=(x,y,g,z,t)=>{let o=rose(x,y,23*z);
+    for(const [da,len] of [[0,78],[-.75,60],[.75,60]]){const a=g+da;
+      for(let i=1;i<=4;i++){const d=(18+len*i/4)*z,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
+        o+=`<path d="${leaf(px,py,a+(i%2?.7:-.7),(22-i*2)*z)}"/>`;if(i==4)o+=`<path d="${leaf(px,py,a,18*z)}"/>`}
+      o+=`<path class="env-stem" d="M${x+Math.cos(a)*22*z} ${y+Math.sin(a)*22*z}L${x+Math.cos(a)*(18+len)*z} ${y+Math.sin(a)*(18+len)*z}"/>`}
+    return `<g class="env-flower" style="--d:${t}s">${o}</g>`};
+  const Z=Math.max(.55,Math.min(1.5,Math.min(W,H)/520));
+  let flo='';
+  // [بعد أفقي عن النص, الارتفاع, الاتجاه, الحجم, التوقيت]
+  for(const [u,v,g,z,t] of [[.48,.53,-1.9,1,0],[.5,.6,1.9,.85,.25],[.76,.36,-2.1,1.1,.6],[.7,.77,2.2,1.1,.85],[.52,.9,2.7,.9,1.45],[.88,.93,-2.4,.7,1.7],[.9,.57,3.1,.65,1.1]])
+    for(const m of [-1,1]) flo+=bunch(cx+m*u*cx,v*H,m<0?g:Math.PI-g,z*Z,t);
+  fx.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  fx.innerHTML=flo;
+}
+window.addEventListener('resize',()=>{
+  if(!newEnvelope||newEnvelope.classList.contains('is-sealing')||newEnvelope.classList.contains('is-peeking')||newEnvelope.classList.contains('is-opening')||newEnvelope.classList.contains('is-open')) return;
+  scheduleEnvelopeDraw();
+},{passive:true});
+drawBirthdayEnvelope();
+function spawnEnvelopeSparks(){
+  if(!newEnvelope) return;
+  for(let i=0;i<45;i++){
+    const spark=document.createElement('i');
+    spark.className='env-spark';
+    spark.style.cssText=`left:${Math.random()*100}%;--x:${Math.random()*80-40}px;--t:${2+Math.random()*2}s;animation-delay:${Math.random()*.9}s`;
+    spark.addEventListener('animationend',()=>spark.remove(),{once:true});
+    newEnvelope.appendChild(spark);
+  }
+}
 async function finishBirthdayLetterReveal() {
   newEnvelope.classList.add('is-open');
   birthdayLetterCard?.setAttribute('aria-hidden','false');
@@ -1204,13 +1412,13 @@ function revealBirthdayLetter() {
   if(envelopeOpening||newEnvelope.classList.contains('is-open')) return;
   envelopeOpening=true;
   letterRibbon.disabled=true;
-  newEnvelope.style.setProperty('--envelope-reveal-bottom','0%');
+  drawBirthdayEnvelope();
   newEnvelope.classList.add('is-sealing');
   const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reducedMotion){newEnvelope.classList.add('is-engraving','is-opening');void finishBirthdayLetterReveal();return;}
-  window.setTimeout(()=>newEnvelope.classList.add('is-engraving'),680);
-  window.setTimeout(()=>newEnvelope.classList.add('is-opening'),1660);
-  window.setTimeout(()=>void finishBirthdayLetterReveal(),3060);
+  if(reducedMotion){newEnvelope.classList.add('is-peeking','is-opening');void finishBirthdayLetterReveal();return;}
+  window.setTimeout(()=>newEnvelope.classList.add('is-peeking'),1700);
+  window.setTimeout(()=>{newEnvelope.classList.add('is-opening');spawnEnvelopeSparks();},2700);
+  window.setTimeout(()=>void finishBirthdayLetterReveal(),4900);
 }
 letterRibbon.addEventListener('click',revealBirthdayLetter);
 $('#toFlight').addEventListener('click',()=>{

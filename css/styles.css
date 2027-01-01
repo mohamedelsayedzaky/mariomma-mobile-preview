@@ -2741,3 +2741,15 @@ body.last-page-open .music-mute{z-index:26000}
 .flight-screen.heart-reveal-live .slingshot-scene,
 .flight-screen.heart-reveal-live .cake-dock,
 .flight-screen.heart-reveal-live .cake-dock .cake-room { transition: none !important; }
+
+/* Envelope fills the screen from the first scroll: hero and envelope share the large viewport height
+   (100lvh stays constant while the browser toolbar hides, unlike the old dvh/svh mismatch), and the
+   welcome + envelope screens snap so one swipe lands on the full-screen envelope. */
+@media (max-width: 700px) {
+  html:has(.birthday-welcome.is-active) { scroll-snap-type: y mandatory; }
+  /* overflow-x:hidden turns body into a scroll container and disables root scroll snapping; clip keeps horizontal overflow contained without that side effect. */
+  html:has(.birthday-welcome.is-active) body { overflow-x: clip; }
+  .birthday-welcome .welcome-hero { min-height: 100vh !important; min-height: 100lvh !important; scroll-snap-align: start; scroll-snap-stop: always; }
+  .letter-scroll-stage { min-height: 100vh !important; min-height: 100lvh !important; scroll-snap-align: start; scroll-snap-stop: always; }
+  .envelope-screen, .birthday-envelope { height: 100vh; height: 100lvh; min-height: 100vh; min-height: 100lvh; }
+}

@@ -574,9 +574,6 @@ async function begin() {
   // Start the fireworks render loop before any image/decode work so the first frame is never delayed.
   launchFireworks();
   window.setTimeout(() => loadDeferredImages($("#birthdayWelcome")), 0);
-  const warmBouquet = () => { loadLilyBouquet().then(bouquet => bouquet?.start()); };
-  if (window.requestIdleCallback) window.requestIdleCallback(warmBouquet, { timeout: 5000 });
-  else window.setTimeout(warmBouquet, 1400);
   const warmJourney = () => { if (!document.hidden) void primeJourneyMedia(); };
   if (!journeyPrimeStarted) {
     if (window.requestIdleCallback) window.requestIdleCallback(warmJourney, { timeout: 1200 });
@@ -660,6 +657,15 @@ function runJourneySwitch(target, commit) {
     commit();
   }, 230);
 }
+// Building the bouquet is heavy enough to stall the welcome fireworks on phones, so it only warms up once the user has left the welcome screen.
+let bouquetWarmRequested = false;
+function warmBouquetBackground() {
+  if (bouquetWarmRequested) return;
+  bouquetWarmRequested = true;
+  const warm = () => { if (!document.hidden) loadLilyBouquet().then(bouquet => bouquet?.start()); };
+  if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 2500 });
+  else window.setTimeout(warm, 400);
+}
 function prepareFlightScreen() {
   birthdayWelcome.classList.remove('is-active', 'is-leaving');
   flightScreen.classList.remove('is-leaving');
@@ -669,6 +675,7 @@ function prepareFlightScreen() {
   loadDeferredImages(flightScreen);
   void prepareJourneyMotion();
   $('.boy-gesture-sprite')?.classList.add('is-playing');
+  warmBouquetBackground();
 }
 function navigateJourney(name) {
   if (!started) {
@@ -697,6 +704,7 @@ function navigateJourney(name) {
       clawScreen?.classList.add('is-active'); clawScreen?.setAttribute('aria-hidden','false');
       loadDeferredImages(clawScreen);
       setJourneyDockActive('claw');
+      warmBouquetBackground();
       requestAnimationFrame(() => clawScreen?.scrollIntoView({behavior:'smooth',block:'start'}));
     });
     return;
@@ -866,7 +874,7 @@ function tick() {
       countdown.classList.remove("is-final-minute");
       countdown.classList.add("is-birthday");
       countdown.replaceChildren();
-      countdown.textContent = "النهارده يومك… كل سنة وإنتِ أجمل حاجة ✧";
+      countdown.style.display = "none";
     }
     // لحظة الصفر: نبضة GO وتوهّج الساعة يشتغلوا مرة واحدة بس لكل جهاز، وبعد كده تفضل ثابتة.
     if (!arrivalFxFresh) {

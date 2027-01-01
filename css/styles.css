@@ -2715,33 +2715,6 @@ body.last-page-open .music-mute{z-index:26000}
 .last-page-form .last-send-button{display:grid!important;place-items:center!important;padding:0!important}
 .last-page-form .last-send-button svg{display:block!important;width:19px!important;height:19px!important;flex:0 0 19px!important;min-width:19px!important}
 
-/* Heart reveal transition: scene A is covered by a growing heart opening onto scene B. */
-@property --heart-s { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.heart-reveal { position: fixed; inset: 0; z-index: 10000; overflow: hidden; pointer-events: none; --heart-s: 0px; transition: --heart-s 1.2s cubic-bezier(.65, 0, .35, 1); }
-.heart-reveal.is-growing { --heart-s: var(--heart-max, 2400px); }
-.heart-reveal-cover {
-  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; margin: 0 !important; box-sizing: border-box !important;
-  z-index: 1; animation: none !important; transition: none !important;
-  -webkit-mask-image: var(--heart-mask), linear-gradient(#000, #000);
-  mask-image: var(--heart-mask), linear-gradient(#000, #000);
-  -webkit-mask-repeat: no-repeat, no-repeat; mask-repeat: no-repeat, no-repeat;
-  -webkit-mask-position: calc(var(--heart-x) - var(--heart-s) / 2) calc(var(--heart-y) - var(--heart-s) / 2), 0 0;
-  mask-position: calc(var(--heart-x) - var(--heart-s) / 2) calc(var(--heart-y) - var(--heart-s) / 2), 0 0;
-  -webkit-mask-size: var(--heart-s) var(--heart-s), 100% 100%;
-  mask-size: var(--heart-s) var(--heart-s), 100% 100%;
-  -webkit-mask-composite: xor; mask-composite: exclude;
-}
-.heart-reveal-glow {
-  position: absolute; inset: 0; z-index: 2; opacity: .44;
-  background-image: var(--heart-glow); background-repeat: no-repeat;
-  background-position: calc(var(--heart-x) - var(--heart-s) / 2) calc(var(--heart-y) - var(--heart-s) / 2);
-  background-size: var(--heart-s) var(--heart-s);
-}
-.flight-screen.heart-reveal-live .arrival-picture,
-.flight-screen.heart-reveal-live .slingshot-scene,
-.flight-screen.heart-reveal-live .cake-dock,
-.flight-screen.heart-reveal-live .cake-dock .cake-room { transition: none !important; }
-
 /* Envelope fills the screen from the first scroll: hero and envelope share the large viewport height
    (100lvh stays constant while the browser toolbar hides, unlike the old dvh/svh mismatch), and the
    welcome + envelope screens snap so one swipe lands on the full-screen envelope. */
@@ -2753,3 +2726,25 @@ body.last-page-open .music-mute{z-index:26000}
   .letter-scroll-stage { min-height: 100vh !important; min-height: 100lvh !important; scroll-snap-align: start; scroll-snap-stop: always; }
   .envelope-screen, .birthday-envelope { height: 100vh; height: 100lvh; min-height: 100vh; min-height: 100lvh; }
 }
+
+/* Letter copy: clear, readable Arabic body text using IBM Plex Sans Arabic (loaded via Google Fonts). */
+#letterCopy .letter-greeting,
+#letterCopy .letter-praise,
+#letterCopy .letter-queen-line,
+#letterCopy .letter-paragraph,
+#letterCopy .letter-signoff{font-family:'IBM Plex Sans Arabic',sans-serif!important;letter-spacing:normal}
+#letterCopy .letter-greeting{font-weight:700;font-size:clamp(22px,4vw,38px);line-height:1.35;color:#0d3c50!important}
+#letterCopy .letter-praise{font-size:clamp(15.5px,4.2vw,18px);line-height:1.8;font-weight:500;color:#153f4f!important}
+#letterCopy .letter-queen-line{font-size:clamp(13px,3.6vw,15px);line-height:1.9;font-weight:600;color:#8c4a2c!important}
+#letterCopy .letter-paragraph{font-size:clamp(15.5px,4.3vw,18px);line-height:1.9;font-weight:500;color:#153f4f!important}
+#letterCopy .letter-signoff{font-size:clamp(16px,4.5vw,19px);line-height:1.8;font-weight:600;color:#8f4429!important}
+@media(max-width:620px){
+  #letterCopy .letter-greeting{font-size:clamp(21px,5.5vw,28px)}
+  #letterCopy .letter-praise{font-size:clamp(15.5px,4.25vw,17.5px);line-height:1.75}
+  #letterCopy .letter-queen-line{font-size:clamp(13px,3.6vw,15px);line-height:1.9}
+  #letterCopy .letter-paragraph{font-size:clamp(15px,4.15vw,17px);line-height:1.88}
+  #letterCopy .letter-signoff{font-size:clamp(16px,4.4vw,18.5px);line-height:1.75}
+}
+
+/* Welcome sentence: classy classic Naskh (Amiri) instead of the playful/fallback font. */
+#birthdayWelcomeTitle{font-family:'Amiri',serif!important;font-weight:700;line-height:1.55;font-size:clamp(1.02rem,5.1vw,3.5rem);color:#ffe7bd;text-shadow:0 1px 0 #9a642766,0 2px 16px #ffcf7a66}

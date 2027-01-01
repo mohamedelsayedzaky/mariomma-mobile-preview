@@ -157,6 +157,10 @@ let journeyPrimeScheduled = false;
 async function primeJourneyMedia() {
   if (journeyPrimeStarted || navigator.connection?.saveData) return;
   journeyPrimeStarted = true;
+  const waitWhileRocketsRun = async () => {
+    while (document.body.classList.contains('journey-open') && document.querySelector('#birthdayWelcome.is-active')) await new Promise(resolve => window.setTimeout(resolve, 500));
+  };
+  await waitWhileRocketsRun();
   await Promise.all([preloadSection('#startResponse'), preloadSection('#birthdayWelcome')]);
   prefetchFont('assets/fonts/Tajawal-Regular.ttf');
   const steps = [
@@ -168,6 +172,7 @@ async function primeJourneyMedia() {
     () => preloadSection('#xoSurprise')
   ];
   for (const step of steps) {
+    await waitWhileRocketsRun();
     await step();
     // Yield to the main thread between sections so background warming never competes with an active animation.
     await new Promise(resolve => {
@@ -261,6 +266,7 @@ async function initTubesBackground() {
       tubeBackgroundDisabled = true;
       stopIdleMotion();
       canvas.hidden = true;
+      try { tubeEngine?.renderer?.setAnimationLoop(null); } catch (_) {}
       const gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
       gl?.getExtension('WEBGL_lose_context')?.loseContext();
     };
@@ -574,6 +580,13 @@ async function begin() {
   // Start the fireworks render loop before any image/decode work so the first frame is never delayed.
   launchFireworks();
   window.setTimeout(() => loadDeferredImages($("#birthdayWelcome")), 0);
+  // حمّل الورد بعد ما نسيب شاشة الصواريخ عشان تجهيزه في الخلفية ميعطّلهاش على الموبايل.
+  const warmBouquet = () => {
+    if (!started || document.hidden) return;
+    if (birthdayWelcome.classList.contains('is-active')) { window.setTimeout(warmBouquet, 600); return; }
+    loadLilyBouquet().then(bouquet => bouquet?.start());
+  };
+  window.setTimeout(warmBouquet, 1400);
   const warmJourney = () => { if (!document.hidden) void primeJourneyMedia(); };
   if (!journeyPrimeStarted) {
     if (window.requestIdleCallback) window.requestIdleCallback(warmJourney, { timeout: 1200 });
@@ -657,15 +670,6 @@ function runJourneySwitch(target, commit) {
     commit();
   }, 230);
 }
-// Building the bouquet is heavy enough to stall the welcome fireworks on phones, so it only warms up once the user has left the welcome screen.
-let bouquetWarmRequested = false;
-function warmBouquetBackground() {
-  if (bouquetWarmRequested) return;
-  bouquetWarmRequested = true;
-  const warm = () => { if (!document.hidden) loadLilyBouquet().then(bouquet => bouquet?.start()); };
-  if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 2500 });
-  else window.setTimeout(warm, 400);
-}
 function prepareFlightScreen() {
   birthdayWelcome.classList.remove('is-active', 'is-leaving');
   flightScreen.classList.remove('is-leaving');
@@ -675,7 +679,6 @@ function prepareFlightScreen() {
   loadDeferredImages(flightScreen);
   void prepareJourneyMotion();
   $('.boy-gesture-sprite')?.classList.add('is-playing');
-  warmBouquetBackground();
 }
 function navigateJourney(name) {
   if (!started) {
@@ -704,7 +707,6 @@ function navigateJourney(name) {
       clawScreen?.classList.add('is-active'); clawScreen?.setAttribute('aria-hidden','false');
       loadDeferredImages(clawScreen);
       setJourneyDockActive('claw');
-      warmBouquetBackground();
       requestAnimationFrame(() => clawScreen?.scrollIntoView({behavior:'smooth',block:'start'}));
     });
     return;
@@ -870,11 +872,9 @@ function tick() {
   if (!heroHidden) updateHourglass(Math.max(0, remaining));
   if (remaining <= 0) {
     const countdown = $(".countdown");
-    if (!countdown.classList.contains("is-birthday")) {
-      countdown.classList.remove("is-final-minute");
-      countdown.classList.add("is-birthday");
-      countdown.replaceChildren();
-      countdown.style.display = "none";
+    if (countdown) {
+      countdown.classList.remove("is-birthday", "is-final-minute");
+      ["dd", "hh", "mm", "ss"].forEach(id => { const node = $("#" + id); if (node) setCountdownDigits(node, "00"); });
     }
     // لحظة الصفر: نبضة GO وتوهّج الساعة يشتغلوا مرة واحدة بس لكل جهاز، وبعد كده تفضل ثابتة.
     if (!arrivalFxFresh) {
@@ -1093,9 +1093,9 @@ function runStarWipe(onMidpoint, onComplete = () => {}) {
 }
 function launchFireworks() {
   if (!fireworksCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ctx=fireworksCanvas.getContext('2d',{alpha:true,desynchronized:true});if(!ctx)return;
+  const coarsePointer=matchMedia('(pointer:coarse)').matches;
+  const ctx=fireworksCanvas.getContext('2d',{alpha:true,...(coarsePointer?{}:{desynchronized:true})});if(!ctx)return;
   const isSmall=innerWidth<700,rockets=[],particles=[],confetti=[],flashes=[];
-  const lowTier=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
   // Pre-rendered soft glow stamped for each burst flash instead of building a radial gradient every frame.
   const glowSprite=document.createElement('canvas');glowSprite.width=glowSprite.height=128;
   const glowCtx=glowSprite.getContext('2d');
@@ -1108,16 +1108,11 @@ function launchFireworks() {
     {core:'#f2fcff',colors:['#83e9ff','#50cde8','#d0f7ff']}
   ];
   let lastLaunch=0,portraitAt=0,confettiEnd=0,lastFrame=0,tapStart=null,heroVisible=false;
-  let quality=lowTier?1:0,lastRa=0,gapAvg=16,workAvg=0,tickCount=0;
-  function density(){
-    if(quality>=2)return{dpr:1.1,base:isSmall?12:18,boost:isSmall?16:24,cap:isSmall?130:190,rockets:isSmall?7:10,interval:isSmall?520:420};
-    if(quality===1)return{dpr:isSmall?1.25:1.15,base:isSmall?16:24,boost:isSmall?22:32,cap:isSmall?180:240,rockets:isSmall?8:11,interval:isSmall?470:380};
-    return{dpr:isSmall?1.5:1.15,base:isSmall?20:32,boost:isSmall?28:42,cap:isSmall?260:360,rockets:isSmall?10:14,interval:isSmall?420:340};
-  }
-  let dens=density();
+  let lastRa=0;
+  const dens=isSmall?{dpr:1.5,base:20,boost:28,cap:260,rockets:10,interval:420}:{dpr:1.15,base:32,boost:42,cap:360,rockets:14,interval:340};
   lastLaunch=performance.now()-dens.interval;
-  const trimToDensity=()=>{if(particles.length>dens.cap)particles.splice(0,particles.length-dens.cap);if(confetti.length>dens.cap)confetti.splice(0,confetti.length-dens.cap);};
-  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,dens.dpr);fireworksCanvas.width=innerWidth*dpr;fireworksCanvas.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);};
+  let canvasW=0,canvasH=0;
+  const resize=()=>{const dpr=Math.min(devicePixelRatio||1,dens.dpr),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);if(w===canvasW&&h===canvasH)return;canvasW=w;canvasH=h;fireworksCanvas.width=w;fireworksCanvas.height=h;ctx.setTransform(dpr,0,0,dpr,0,0);};
   resize();addEventListener('resize',resize,{passive:true});
   const portraitObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting&&!portraitAt){portraitAt=performance.now();birthdayWelcome.classList.add('is-portrait-moment');}}, {threshold:.4});
   portraitObserver.observe($('.portrait-burst-target'));
@@ -1167,10 +1162,6 @@ function launchFireworks() {
   const frame=now=>{
     if(!birthdayWelcome.classList.contains('is-active')){ctx.clearRect(0,0,innerWidth,innerHeight);stopFireworks();return;}
     if(document.hidden||!heroVisible){fireworksLoop=0;lastRa=0;return;}
-    if(lastRa){const gap=now-lastRa;if(gap>0&&gap<200)gapAvg+=(gap-gapAvg)*.08;}lastRa=now;
-    tickCount++;
-    if(quality>=2&&tickCount%2!==0){fireworksLoop=requestAnimationFrame(frame);return;}
-    const workStart=performance.now();
     const w=innerWidth,h=innerHeight,dt=lastFrame?Math.min(3,(now-lastFrame)/16.667):1;lastFrame=now;
     const portrait=portraitAt>0,age=portrait?now-portraitAt:0,boost=true,stream=portrait&&age>300;
     ctx.clearRect(0,0,w,h);
@@ -1221,8 +1212,6 @@ function launchFireworks() {
     if(stream&&now>confettiEnd&&confetti.length<(isSmall?20:44)){confettiEnd=now+(isSmall?260:220);addConfetti(Math.random()*w,-16,['#83e9ff','#ff83b9','#f6d28a','#fff4df'][Math.floor(Math.random()*4)],true);}
     const confettiBatches=new Map();for(let i=confetti.length-1;i>=0;i--){const p=confetti[i];p.x+=(p.vx+Math.sin(now/550+p.rot)*.45)*dt;p.y+=p.vy*dt;p.rot+=p.spin*dt;p.life-=p.y>h+24?.04*dt:.001*dt;if(p.life>0){const bin=Math.min(8,Math.ceil(p.life*8)),key=p.color+':'+bin;let cb=confettiBatches.get(key);if(!cb){cb={color:p.color,alpha:bin/8,pieces:[]};confettiBatches.set(key,cb);}cb.pieces.push(p);}if(p.life<=0)confetti.splice(i,1);}for(const cb of confettiBatches.values()){ctx.globalAlpha=cb.alpha;ctx.fillStyle=cb.color;ctx.beginPath();for(const p of cb.pieces){const c=Math.cos(p.rot),s=Math.sin(p.rot),hw=p.w/2,hh=p.h/2;ctx.moveTo(p.x-c*hw+s*hh,p.y-s*hw-c*hh);ctx.lineTo(p.x+c*hw+s*hh,p.y+s*hw-c*hh);ctx.lineTo(p.x+c*hw-s*hh,p.y+s*hw+c*hh);ctx.lineTo(p.x-c*hw-s*hh,p.y-s*hw+c*hh);ctx.closePath();}ctx.fill();}
     ctx.globalAlpha=1;
-    const work=performance.now()-workStart;if(work>0&&work<80)workAvg+=(work-workAvg)*.08;
-    if(tickCount%45===0&&quality<2&&(gapAvg>26||workAvg>10.5)){quality++;dens=density();resize();trimToDensity();}
     fireworksLoop=requestAnimationFrame(frame);
   };
   function onFireworksVisibility(){

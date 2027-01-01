@@ -43,8 +43,8 @@ function closeGalaxyGallery() {
   document.body.classList.remove('galaxy-open');
   document.getElementById('clawGrab')?.focus({ preventScroll: true });
 }
-// وضع المعاينة مقفول: الرحلة بتفتح بس بعد ما العداد يوصل صفر وميعاد الميلاد ييجي.
-const previewMode = false;
+// وضع المعاينة مفتوح: زر GO يفتح الرحلة في أي وقت للاختبار. (النسخة الرسمية بتتحط فيها false.)
+const previewMode = true;
 const localSectionPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
 // منتصف الليل في القاهرة، 2 يناير 2027 (UTC+2).
 const birthdayAt = new Date('2027-01-01T22:00:00Z');
@@ -399,6 +399,22 @@ function ensureFullStyles() {
     window.setTimeout(finish, 2600);
   });
 }
+// باقة الورد ثلاثية الأبعاد ثقيلة (313KB) وبتظهر في آخر الرحلة، فبتتحمّل في الخلفية بعد GO مش مع فتح الصفحة.
+let lilyBouquetPromise = null;
+function loadLilyBouquet() {
+  if (window.lilyBouquet) return Promise.resolve(window.lilyBouquet);
+  if (!lilyBouquetPromise) {
+    lilyBouquetPromise = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = 'js/lily-bouquet.js?v=39';
+      script.async = true;
+      script.onload = () => resolve(window.lilyBouquet || null);
+      script.onerror = () => { lilyBouquetPromise = null; resolve(null); };
+      document.head.append(script);
+    });
+  }
+  return lilyBouquetPromise;
+}
 // موسيقى عيد الميلاد: بتبدأ بتداخل قصير وهادي مع أول ضغطة على GO، وبتلف من غير ما تبان إنها خلصت،
 // وبتقف لوحدها أول ما المتصفح يتقفل لأن الصوت معاشش غير جوه الصفحة دي.
 const birthdayMusic = { state: null };
@@ -457,7 +473,7 @@ async function begin() {
   // Start the fireworks render loop before any image/decode work so the first frame is never delayed.
   launchFireworks();
   window.setTimeout(() => loadDeferredImages($("#birthdayWelcome")), 0);
-  const warmBouquet = () => window.lilyBouquet?.start();
+  const warmBouquet = () => { loadLilyBouquet().then(bouquet => bouquet?.start()); };
   if (window.requestIdleCallback) window.requestIdleCallback(warmBouquet, { timeout: 5000 });
   else window.setTimeout(warmBouquet, 1400);
   const warmJourney = () => { if (!document.hidden) void primeJourneyMedia(); };
@@ -2642,7 +2658,7 @@ if ('IntersectionObserver' in window) {
     setJourneyDockActive('flower-surprise');
     flowerSurprise.hidden = false;
     flowerSurprise.setAttribute('aria-hidden', 'false');
-    window.lilyBouquet?.start();
+    loadLilyBouquet().then(bouquet => bouquet?.start());
     closeFlowerSurprise?.focus({ preventScroll: true });
   }
   closeFlowerSurprise?.addEventListener('click', () => {

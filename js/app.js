@@ -580,11 +580,11 @@ async function begin() {
   // Start the fireworks render loop before any image/decode work so the first frame is never delayed.
   launchFireworks();
   window.setTimeout(() => loadDeferredImages($("#birthdayWelcome")), 0);
-  // حمّل الورد بعد ما نسيب شاشة الصواريخ عشان تجهيزه في الخلفية ميعطّلهاش على الموبايل.
+  // حمّل سكريبت الورد في الخلفية بس لما نوصل لشاشة المفاجأة؛ بناء الباقة نفسه بيستنى لما تتفتح المفاجأة.
   const warmBouquet = () => {
     if (!started || document.hidden) return;
-    if (birthdayWelcome.classList.contains('is-active')) { window.setTimeout(warmBouquet, 600); return; }
-    loadLilyBouquet().then(bouquet => bouquet?.start());
+    if (!clawScreen?.classList.contains('is-active')) { window.setTimeout(warmBouquet, 800); return; }
+    loadLilyBouquet();
   };
   window.setTimeout(warmBouquet, 1400);
   const warmJourney = () => { if (!document.hidden) void primeJourneyMedia(); };

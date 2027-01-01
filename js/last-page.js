@@ -41,7 +41,7 @@
     { text: 'bright', bright: true },
     { text: 'sweet' },
     { text: 'my favorite person', favorite: true },
-    { text: '🫶🏻 ♡ MARIIOOOMMMA 🫶🏻 ♡', personal: true, duration: 4300 }
+    { text: '♡ 🫶🏻 MARIIOOOMMMA 🫶🏻 ♡', personal: true, duration: 4300 }
   ];
   let wordIndex = 0;
   let wordSwapTimer = 0;

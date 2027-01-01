@@ -2708,3 +2708,9 @@ body.last-page-open .music-mute{z-index:26000}
 .last-birthday-word-wrap.has-personal:before,.last-birthday-word-wrap.has-personal:after{top:-.28em;z-index:3;color:#f7c4d6;font:400 .62em/1 Georgia,serif;letter-spacing:.05em;text-shadow:0 0 9px #f4bfd0a8;transform:none;animation:last-personal-heart 2.5s ease-in-out infinite}
 .last-birthday-word-wrap.has-personal:before{left:.1em}
 .last-birthday-word-wrap.has-personal:after{right:.1em;transform:none;animation-delay:-1.1s}
+
+/* آخر صفحة: إزالة القلوب الصغيرة حوالين كلمة مريومه + إظهار أيقونة زرار الإرسال */
+.last-birthday-word-wrap.has-personal{padding-inline:.18em!important}
+.last-birthday-word-wrap.has-personal:before,.last-birthday-word-wrap.has-personal:after{content:none!important;animation:none!important}
+.last-page-form .last-send-button{display:grid!important;place-items:center!important;padding:0!important}
+.last-page-form .last-send-button svg{display:block!important;width:19px!important;height:19px!important;flex:0 0 19px!important;min-width:19px!important}

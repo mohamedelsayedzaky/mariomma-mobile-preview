@@ -981,18 +981,62 @@ const flightScreen = $('#flightScreen');
 let fireworksLoop = 0, flightState = 'waiting', launchFrame = 0, dragData = null, travelerDrag = null;
 let arrivalWipeStarted = false;
 
-let starWipeRunning = false;
+let heartRevealRunning = false;
 
-/* Shooting-star wipe: the sky stars gather into one big star whose glowing trail
-   covers the whole screen while the flight scene swaps to the lit cake, then sweeps off. */
-function runStarWipe(onMidpoint, onComplete = () => {}) {
-  if (starWipeRunning) return;
-  starWipeRunning = true;
-  const wipe = $('#starWipe');
-  const sweep = wipe?.querySelector('.wipe-sweep');
+/* Heart reveal: the flight scene (A) is covered by a growing heart-shaped opening
+   centered on the pink balloon, with scene B (couple + cake) already live underneath. */
+const HEART_REVEAL_PATH = 'M50 96 C24 76 4 56 4 34 C4 15 18 4 32 4 C41 4 47 10 50 17 C53 10 59 4 68 4 C82 4 96 15 96 34 C96 56 76 76 50 96 Z';
+const HEART_REVEAL_MASK = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><filter id="b" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="1.1"/></filter></defs><path d="' + HEART_REVEAL_PATH + '" fill="#fff" filter="url(#b)"/></svg>') + '")';
+const HEART_REVEAL_GLOW = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><filter id="g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter></defs><path d="' + HEART_REVEAL_PATH + '" fill="none" stroke="#FF6EAA" stroke-width="1.8" stroke-linejoin="round" filter="url(#g)"/></svg>') + '")';
+const HEART_REVEAL_POLY = (() => {
+  const n = HEART_REVEAL_PATH.match(/-?\d+(?:\.\d+)?/g).map(Number), pts = [[n[0], n[1]]];
+  for (let i = 2; i + 5 < n.length; i += 6) {
+    const [x0, y0] = pts[pts.length - 1], x1 = n[i], y1 = n[i + 1], x2 = n[i + 2], y2 = n[i + 3], x3 = n[i + 4], y3 = n[i + 5];
+    for (let k = 1; k <= 16; k++) {
+      const t = k / 16, u = 1 - t;
+      pts.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]);
+    }
+  }
+  return pts;
+})();
+function heartRevealCovers(s, cx, cy, w, h) {
+  const probes = [[0, 0], [w / 2, 0], [w, 0], [0, h / 2], [w, h / 2], [0, h], [w * .25, h], [w * .5, h], [w * .75, h], [w, h]];
+  return probes.every(([x, y]) => {
+    const u = (x - cx) / s * 100 + 50, v = (y - cy) / s * 100 + 50;
+    let inside = false;
+    for (let i = 0, j = HEART_REVEAL_POLY.length - 1; i < HEART_REVEAL_POLY.length; j = i++) {
+      const [xi, yi] = HEART_REVEAL_POLY[i], [xj, yj] = HEART_REVEAL_POLY[j];
+      if (((yi > v) !== (yj > v)) && (u < (xj - xi) * (v - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  });
+}
+function heartRevealMaxSize(cx, cy, w, h) {
+  // The heart is widest at the lobes and narrows to a tip, so the screen corners leave last.
+  let lo = 1, hi = Math.max(w, h) * 8;
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (heartRevealCovers(mid, cx, cy, w, h)) hi = mid; else lo = mid; }
+  return Math.ceil(hi * 1.04);
+}
+
+function heartRevealCenter() {
+  const img = $('#travelerBalloon'), fallback = img || traveler;
+  const x0 = innerWidth / 2, y0 = innerHeight * .18;
+  if (!fallback) return { x: x0, y: y0 };
+  const r = fallback.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return { x: x0, y: y0 };
+  if (!img) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  // Pink balloon bbox inside the 376x799 sprite (layer is object-fit:contain, center bottom).
+  const sw = 376, sh = 799, iw = Math.min(r.width, r.height * sw / sh), ih = iw * sh / sw;
+  const left = r.left + (r.width - iw) / 2, top = r.bottom - ih;
+  return { x: left + iw * (272 / sw), y: top + ih * (119 / sh) };
+}
+
+function runHeartReveal(onMidpoint, onComplete = () => {}) {
+  if (heartRevealRunning) return;
+  heartRevealRunning = true;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timers = new Set();
-  let swapped = false, finished = false;
+  let wrapper = null, swapped = false, finished = false;
 
   const later = (fn, ms) => {
     const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
@@ -1006,82 +1050,65 @@ function runStarWipe(onMidpoint, onComplete = () => {}) {
     timers.forEach(clearTimeout);
     timers.clear();
     document.removeEventListener('visibilitychange', onVisibilityChange);
-    document.body.classList.remove('wipe-running');
-    wipe?.classList.remove('is-running', 'is-gathering', 'is-sweeping', 'is-covered', 'is-clearing', 'is-reduced');
-    starWipeRunning = false;
+    wrapper?.remove();
+    wrapper = null;
+    flightScreen.classList.remove('heart-reveal-live');
+    document.body.classList.remove('heart-reveal-running');
+    heartRevealRunning = false;
   };
 
-  const sweepX = () => {
-    if (!sweep) return 0;
-    const m = getComputedStyle(sweep).transform;
-    if (!m || m === 'none') return 0;
-    const nums = m.match(/matrix\(([^)]+)\)/);
-    return nums ? parseFloat(nums[1].split(',')[4]) || 0 : 0;
-  };
-  const coverOpaque = () => {
-    if (!sweep) return true;
-    if (reduced) return true;
-    const x = sweepX();
-    return x >= innerWidth * .05 && x <= innerWidth * .44;
+  const onVisibilityChange = () => {
+    if (document.hidden) { swap(); finish(); }
   };
 
-  const clear = () => {
-    if (finished || !swapped) return;
-    // الغطاء الدهبي لسه مغطّي الشاشة بالكامل هنا، فالتورتة بتجهز من وراه قبل ما الشهاب يكمل ويعدّي.
-    wipe?.classList.add('is-clearing');
-    onComplete();
-    later(finish, reduced ? 380 : 1040);
+  const createCover = center => {
+    const el = document.createElement('div');
+    el.className = 'heart-reveal';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--heart-mask', HEART_REVEAL_MASK);
+    el.style.setProperty('--heart-glow', HEART_REVEAL_GLOW);
+    el.style.setProperty('--heart-x', center.x.toFixed(1) + 'px');
+    el.style.setProperty('--heart-y', center.y.toFixed(1) + 'px');
+    el.style.setProperty('--heart-max', heartRevealMaxSize(center.x, center.y, innerWidth, innerHeight) + 'px');
+
+    const cover = flightScreen.cloneNode(true);
+    cover.querySelectorAll('.cake-dock, .arrival-picture, script, canvas').forEach(node => node.remove());
+    cover.querySelectorAll('[id]').forEach(node => { if (node !== cover) node.removeAttribute('id'); });
+    cover.querySelectorAll('[tabindex]').forEach(node => node.removeAttribute('tabindex'));
+    cover.classList.remove('is-leaving');
+    cover.classList.add('heart-reveal-cover');
+    cover.style.pointerEvents = 'none';
+    cover.setAttribute('aria-hidden', 'true');
+    // Scene A's backdrop lives on <body>; the clone must carry it so scene B stays hidden behind it.
+    const bodyStyle = getComputedStyle(document.body);
+    cover.style.backgroundColor = bodyStyle.backgroundColor;
+    cover.style.backgroundImage = bodyStyle.backgroundImage;
+
+    const glow = document.createElement('div');
+    glow.className = 'heart-reveal-glow';
+
+    el.append(cover, glow);
+    document.body.append(el);
+    return el;
   };
 
   const swap = () => {
     if (swapped || finished) return;
     swapped = true;
-    // الشاشة كلها متغطية بالكامل هنا: تبديل المشهد من الطيران للتورتة بيحصل تحت ذيل الشهاب.
-    wipe?.classList.add('is-covered');
+    const center = heartRevealCenter();
+    if (!reduced) wrapper = createCover(center);
+    flightScreen.classList.add('heart-reveal-live');
+    document.body.classList.add('heart-reveal-running');
     onMidpoint();
-    const holdStart = performance.now();
-    const minHold = reduced ? 160 : 520;
-    const maxHold = reduced ? 750 : 1500;
-    const waitForCake = () => {
-      if (finished) return;
-      const elapsed = performance.now() - holdStart;
-      const cakeReady = !!(window.birthday3D && window.birthday3D.cake);
-      if (elapsed >= maxHold || (elapsed >= minHold && cakeReady)) clear();
-      else later(waitForCake, 70);
-    };
-    later(waitForCake, minHold);
+    onComplete();
+    if (!wrapper) { finish(); return; }
+    void wrapper.offsetWidth;
+    wrapper.classList.add('is-growing');
+    later(finish, 1240);
   };
 
-  const waitForCover = () => {
-    if (finished || swapped) return;
-    if (coverOpaque()) swap();
-    else later(waitForCover, 40);
-  };
-
-  const onVisibilityChange = () => {
-    if (!document.hidden) return;
-    wipe?.classList.add('is-covered', 'is-sweeping');
-    swap();
-    finish();
-  };
-
-  wipe?.classList.remove('is-gathering', 'is-sweeping', 'is-covered', 'is-clearing', 'is-reduced');
-  wipe?.classList.add('is-running');
-  document.body.classList.add('wipe-running');
   document.addEventListener('visibilitychange', onVisibilityChange);
-  if (!wipe || !sweep) { later(swap, 300); return; }
-  if (reduced) {
-    wipe.classList.add('is-reduced');
-    later(swap, 60);
-    return;
-  }
-  // النجوم بتتجمع في نقطة واحدة، وبعدين الشهاب الكبير يطلع منها ويمسح المشهد بذيله.
-  wipe.classList.add('is-gathering');
-  later(() => {
-    if (finished) return;
-    wipe.classList.add('is-sweeping');
-    waitForCover();
-  }, 560);
+  swap();
 }
 function launchFireworks() {
   if (!fireworksCanvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1465,15 +1492,15 @@ function revealCakeAfterArrival(){
   requestAnimationFrame(() => window.dispatchEvent(new Event('birthday-stage-visibility')));
   setTimeout(()=>cakeDock.classList.add('prompt-ready'),2700);
 }
-function startStarWipe(){
+function startHeartReveal(){
   if(arrivalWipeStarted)return;
   arrivalWipeStarted=true;
-  runStarWipe(revealArrivalScene, revealCakeAfterArrival);
+  runHeartReveal(revealArrivalScene, revealCakeAfterArrival);
 }
 function showArrivalSequence(){
   if(flightState==='met')return;
   flightState='met';clearCoil();travelerDrag?.disable();traveler.classList.remove('is-launching','is-dragging','is-ready');
-  const settle=()=>{if(!arrivalWipeStarted)startStarWipe();};
+  const settle=()=>{if(!arrivalWipeStarted)startHeartReveal();};
   settle();
 }
 function flyTowardBoy(startX=0,startY=0){
@@ -1521,10 +1548,9 @@ function flyTowardBoy(startX=0,startY=0){
   if(!window.gsap||!balloon||!string||!body||!bridge){
     if(window.gsap&&window.MotionPathPlugin){
       gsap.registerPlugin(MotionPathPlugin);
-      setTimeout(startStarWipe,2350);
       gsap.to(traveler,{duration:2.25,ease:'power1.inOut',rotation:0,motionPath:{path:flightPath},onComplete:done});
     }else{
-      traveler.style.transition='transform 2.2s cubic-bezier(.2,.72,.2,1)';traveler.style.transform=`translate(${endX}px,${endY}px)`;setTimeout(startStarWipe,2150);setTimeout(done,2250);
+      traveler.style.transition='transform 2.2s cubic-bezier(.2,.72,.2,1)';traveler.style.transform=`translate(${endX}px,${endY}px)`;setTimeout(done,2250);
     }
     return;
   }
@@ -1565,7 +1591,6 @@ function flyTowardBoy(startX=0,startY=0){
     .to(shadow,{scale:.3,opacity:0,duration:1.3,ease:"power2.in"},.64)
     .add(()=>{celebrate(10);},1.55)
     .to(traveler,Object.assign({duration:2.15,ease:"power1.inOut",rotation:0,scale:flyScale,onComplete:done},flyProps),1.6)
-    .add(startStarWipe,3.5)
     .to(body,{rotation:2.2,duration:.8,yoyo:true,repeat:2,ease:"sine.inOut"},1.6);
   setTimeout(()=>shadow.remove(),6200);
   window.__launchTl=tl;

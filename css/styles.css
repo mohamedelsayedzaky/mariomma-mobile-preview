@@ -2714,3 +2714,30 @@ body.last-page-open .music-mute{z-index:26000}
 .last-birthday-word-wrap.has-personal:before,.last-birthday-word-wrap.has-personal:after{content:none!important;animation:none!important}
 .last-page-form .last-send-button{display:grid!important;place-items:center!important;padding:0!important}
 .last-page-form .last-send-button svg{display:block!important;width:19px!important;height:19px!important;flex:0 0 19px!important;min-width:19px!important}
+
+/* Heart reveal transition: scene A is covered by a growing heart opening onto scene B. */
+@property --heart-s { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.heart-reveal { position: fixed; inset: 0; z-index: 10000; overflow: hidden; pointer-events: none; --heart-s: 0px; transition: --heart-s 1.2s cubic-bezier(.65, 0, .35, 1); }
+.heart-reveal.is-growing { --heart-s: var(--heart-max, 2400px); }
+.heart-reveal-cover {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; margin: 0 !important; box-sizing: border-box !important;
+  z-index: 1; animation: none !important; transition: none !important;
+  -webkit-mask-image: var(--heart-mask), linear-gradient(#000, #000);
+  mask-image: var(--heart-mask), linear-gradient(#000, #000);
+  -webkit-mask-repeat: no-repeat, no-repeat; mask-repeat: no-repeat, no-repeat;
+  -webkit-mask-position: calc(var(--heart-x) - var(--heart-s) / 2) calc(var(--heart-y) - var(--heart-s) / 2), 0 0;
+  mask-position: calc(var(--heart-x) - var(--heart-s) / 2) calc(var(--heart-y) - var(--heart-s) / 2), 0 0;
+  -webkit-mask-size: var(--heart-s) var(--heart-s), 100% 100%;
+  mask-size: var(--heart-s) var(--heart-s), 100% 100%;
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.heart-reveal-glow {
+  position: absolute; inset: 0; z-index: 2; opacity: .44;
+  background-image: var(--heart-glow); background-repeat: no-repeat;
+  background-position: calc(var(--heart-x) - var(--heart-s) / 2) calc(var(--heart-y) - var(--heart-s) / 2);
+  background-size: var(--heart-s) var(--heart-s);
+}
+.flight-screen.heart-reveal-live .arrival-picture,
+.flight-screen.heart-reveal-live .slingshot-scene,
+.flight-screen.heart-reveal-live .cake-dock,
+.flight-screen.heart-reveal-live .cake-dock .cake-room { transition: none !important; }

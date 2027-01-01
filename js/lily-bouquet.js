@@ -1601,14 +1601,15 @@ class Scene {
         shadow *= 2.0;
         r *= 1.0 + shadow * psR; g *= 1.0 + shadow * psG; b *= 1.0 + shadow * psB;
       }
-      const mr2 = mirror * mirror, mr4 = mr2 * mr2, mr8 = mr4 * mr4; const m24 = mr8 * mr8 * mr8 * 255.0 * shine;
+      const mr2 = mirror * mirror, mr4 = mr2 * mr2, mr8 = mr4 * mr4; let m24 = mr8 * mr8 * mr8 * 255.0 * shine;
+      if (m24 > 72) m24 = 72;
       r += m24; g += m24; b += m24;
       if (m === PAPER_M && forming) {
         // forming wrap stays in the dot palette: cap the blown-out top, lift the dark inner wall into soft rose
         const pl0 = r * 0.30 + g * 0.59 + b * 0.11;
-        if (pl0 > 176) { const k2 = 176 / pl0; r *= k2; g *= k2; b *= k2; }
+        if (pl0 > 160) { const k2 = 160 / pl0; r *= k2; g *= k2; b *= k2; }
         else if (pl0 < 112) { const k2 = 112 / (pl0 > 1 ? pl0 : 1); r *= k2; g *= k2; b *= k2; }
-        r += (206 - r) * 0.22; g += (152 - g) * 0.22; b += (176 - b) * 0.22;
+        r += (214 - r) * 0.34; g += (140 - g) * 0.34; b += (172 - b) * 0.34;
       }
       if (m === RIBBON_M && forming) {
         // rolled ribbon tucked inside the rising wrap blends into the soft rose of the forming dome
@@ -1620,7 +1621,7 @@ class Scene {
       const cell = pCell[i];
       sumR[cell] += r; sumG[cell] += g; sumB[cell] += b; cCount[cell]++;
       if (m === DEW_M) {
-        const glint = smoothstep(0.90, 0.985, mirror);
+        const glint = smoothstep(0.94, 0.995, mirror);
         if (glint > 0.2 && glint > sparkle[cell]) sparkle[cell] = glint;
       }
       if (pD[i] === near[cell]) matCell[cell] = m;
@@ -1653,7 +1654,7 @@ class Scene {
         const k = contact * BRIGHTNESS;
         let r0 = sumR[idx] / cnt * k, g0 = sumG[idx] / cnt * k, b0 = sumB[idx] / cnt * k;
         const sp = sparkle[idx] < 1.0 ? sparkle[idx] : 1.0;
-        if (sp > 0) { r0 += (255 - r0) * sp; g0 += (255 - g0) * sp; b0 += (255 - b0) * sp; }
+        if (sp > 0) { const k2 = sp * 0.62; r0 += (255 - r0) * k2; g0 += (222 - g0) * k2; b0 += (230 - b0) * k2; }
         gridColor[base] = r0; gridColor[base + 1] = g0; gridColor[base + 2] = b0;
         gridMat[idx] = matCell[idx];
       }
@@ -1782,7 +1783,7 @@ class Scene {
     }
     // 1b) while the wrap rises, close the see-through throat so the bowl reads as a solid dome:
     //     on every row, fill the span between the leftmost and rightmost paper cells
-    if (this._asmOn && this._squash >= 0.16) {
+    if (this._asmOn && this._squash >= 0.05) {
       for (let r = 0; r < rows; r++) {
         const rb = r * cols;
         let c0 = -1, c1 = -1;
@@ -1803,7 +1804,7 @@ class Scene {
             // span fill reads as dotted paper, not a white core: clamp into the rose tone band
             if (l > 150.0) { const k2 = 150.0 / l; rr *= k2; gg *= k2; bb *= k2; }
             else if (l < 104.0) { const k2 = 104.0 / (l > 0.5 ? l : 0.5); rr *= k2; gg *= k2; bb *= k2; }
-            rr += (206 - rr) * 0.30; gg += (152 - gg) * 0.30; bb += (176 - bb) * 0.30;
+            rr += (214 - rr) * 0.38; gg += (140 - gg) * 0.38; bb += (172 - bb) * 0.38;
             const j = 0.80 + 0.40 * hash01(r * 131 + c, 31);
             rr *= j; gg *= j; bb *= j;
           } else if (l < 150.0) { const k2 = 150.0 / (l > 0.5 ? l : 0.5); rr *= k2; gg *= k2; bb *= k2; }

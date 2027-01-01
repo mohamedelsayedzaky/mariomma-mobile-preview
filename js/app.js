@@ -406,7 +406,7 @@ function loadLilyBouquet() {
   if (!lilyBouquetPromise) {
     lilyBouquetPromise = new Promise(resolve => {
       const script = document.createElement('script');
-      script.src = 'js/lily-bouquet.js?v=40';
+      script.src = 'js/lily-bouquet.js?v=41';
       script.async = true;
       script.onload = () => resolve(window.lilyBouquet || null);
       script.onerror = () => { lilyBouquetPromise = null; resolve(null); };
